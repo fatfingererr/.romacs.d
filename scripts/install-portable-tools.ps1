@@ -54,7 +54,7 @@ function Install-Hunspell([string]$Stage, [string]$Payload) {
     Get-VerifiedAsset "$dictionary/en_US.dic" "$dictionaryDirectory/en_US.dic" 'F0B1A234BD178BDD01875B2A392A9647F888B8FE879F79C52AAE62C2759B3647'
     Get-VerifiedAsset "$dictionary/README_en_US.txt" "$dictionaryDirectory/README_en_US.txt" '168B4C01CB841F766A72F310B065C04D09CFF46376C37A81D799593CE751C371'
 
-    $source = 'https://raw.githubusercontent.com/hunspell/hunspell/c5f98152a274e25b5101104bef632b83a0cc9'
+    $source = 'https://raw.githubusercontent.com/hunspell/hunspell/v1.7.3'
     $licenses = Join-Path $Payload 'licenses'
     New-Item -ItemType Directory -Path $licenses | Out-Null
     foreach ($name in @('COPYING', 'COPYING.LESSER', 'COPYING.MPL', 'license.hunspell', 'license.myspell')) {
