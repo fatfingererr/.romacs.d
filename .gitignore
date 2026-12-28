@@ -21,3 +21,6 @@ secrets.el
 
 # A private memo, opened at startup
 memo.org
+
+# Portable Windows tools installed locally
+/bin/

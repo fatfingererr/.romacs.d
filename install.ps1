@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Make Romacs load this repository's init.el.
+    Install the Windows tools and make Romacs load this repository's init.el.
 
 .DESCRIPTION
     Finds the init file Romacs reads, the way Romacs finds it:
@@ -12,6 +12,8 @@
     repository's init.el. If it exists, appends that line at the end.
     If the file already loads this repository's init.el, changes nothing,
     so running the script again is safe.
+
+    Downloads and verifies the pinned portable tools under bin/.
 
 .PARAMETER DryRun
     Print what would change without writing anything.
@@ -49,6 +51,8 @@ $repoInit = Join-Path $PSScriptRoot 'init.el'
 if (-not (Test-Path -LiteralPath $repoInit -PathType Leaf)) {
     throw "No init.el beside this script: $repoInit"
 }
+& (Join-Path $PSScriptRoot 'scripts/install-portable-tools.ps1') -DryRun:$DryRun
+
 $repoInitLisp = ConvertTo-LispPath ((Resolve-Path -LiteralPath $repoInit).Path)
 $target = Get-RomacsInitFile
 $loadLine = "(load `"$repoInitLisp`" nil t)"
@@ -61,7 +65,7 @@ Write-Host "Loads:            $repoInitLisp"
 if (Test-Path -LiteralPath $target -PathType Leaf) {
     $text = [System.IO.File]::ReadAllText($target, $utf8)
     if ($text.IndexOf($repoInitLisp, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
-        Write-Host 'Already loads this configuration: nothing to do.'
+        Write-Host 'The init file already loads this configuration. Reload or restart Romacs to use the tools.'
         return
     }
     $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }

@@ -18,8 +18,17 @@ powershell -ExecutionPolicy Bypass -File $env:USERPROFILE\.romacs.d\install.ps1
   else `%USERPROFILE%\.config\romacs\init.el`.
 - If that file is missing, the installer creates it. If it exists, the
   installer appends one `load` line at the end.
-- Running it again changes nothing. Add `-DryRun` to see what it would do.
+- It also downloads the pinned Windows tools into `bin/` through
+  `scripts/install-portable-tools.ps1`. The installer checks archive SHA-256
+  hashes. A download failure reports the tool and URL. Run the installer again
+  to repair an incomplete installation. Add `-DryRun` to preview changes.
 - Restart Romacs afterwards.
+
+The Windows tools are [clangd 23.1.0](https://github.com/clangd/clangd/releases/tag/23.1.0),
+[GNU Emacs etags 30.2](https://ftp.gnu.org/gnu/emacs/windows/emacs-30/),
+and [Hunspell 1.7.3](https://github.com/iquiw/hunspell-binary/releases/tag/v1.7.3).
+Hunspell includes the [LibreOffice English dictionary](https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/en).
+The extracted tools and their notices stay under the Git-ignored `bin/` directory.
 
 On Linux or macOS, add the same line yourself:
 

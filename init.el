@@ -12,6 +12,25 @@
   (file-name-directory (or load-file-name buffer-file-name))
   "This repository's directory: init.el's, and lisp/'s and snippets/' parent.")
 
+;; Portable Windows tools also need to be visible to shell commands.
+(when (eq system-type 'windows-nt)
+  (let* ((paths (split-string (or (getenv "PATH") "") path-separator t))
+         (dictionaries (expand-file-name "bin/hunspell/dictionaries"
+                                          fatfingererr/config-directory)))
+    (dolist (relative '("bin" "bin/hunspell" "bin/etags" "bin/clangd/bin"))
+      (let ((directory (expand-file-name relative fatfingererr/config-directory)))
+        (when (file-directory-p directory)
+          (add-to-list 'exec-path directory)
+          (setf paths (cons (convert-standard-filename directory)
+                           (delete (convert-standard-filename directory) paths))))))
+    (setenv "PATH" (mapconcat #'identity paths path-separator))
+    (when (file-directory-p dictionaries)
+      (let ((paths (split-string (or (getenv "DICPATH") "") path-separator t)))
+        (let ((dictionary-path (convert-standard-filename dictionaries)))
+          (setq paths (cons dictionary-path (delete dictionary-path paths))))
+        (setenv "DICPATH" (mapconcat #'identity paths path-separator))))))
+
+
 (defconst fatfingererr/modules
   '("defaults"     ; auto-save, file types, shells
     "ui"           ; font size, moving between windows
