@@ -30,5 +30,26 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 
 ## Layout
 
-- `init.el`: the configuration.
+- `init.el`: loads each module in `lisp/` by path, in order. `lisp/` stays off the load path: names such as `org.el` and `files.el` would shadow GNU's libraries.
 - `install.ps1`: makes Romacs load `init.el` on Windows.
+- `lisp/`: one module per concern, ported from the old Spacemacs layer.
+
+| Module | What it holds |
+|---|---|
+| `defaults.el` | auto-save and lock files off, file types, the Python shell |
+| `ui.el` | font size, moving between windows with `M-<arrow>` |
+| `agents.el` | Romacs agent harness arguments and accounts |
+| `org.el` | Org editing and Babel settings, HTML export colours, subtree to TASK.org |
+| `editing.el` | timestamps, revision lines, aligning `;` and `,` |
+| `emoticon.el` | emoticons by name and by number |
+| `jump.el` | C++ jumps between `Class::name` definitions and uses |
+| `files.el` | finding files from home, opening Google |
+| `window.el` | splitting a window and selecting the new one |
+| `follow-tail.el` | keeping a buffer's windows at its end, as `tail -f` |
+| `keys.el` | every personal key: the `M-m` leader and kept Spacemacs keys |
+
+## Keys
+
+`M-m` is the leader, as in Spacemacs's Emacs style. Groups: `b` browse,
+`f` file, `i` insert, `j` jump, `w` window and view, `x` misc. See
+`lisp/keys.el` for the full list.

@@ -1,0 +1,53 @@
+;;; keys.el --- Every personal key, in one place  -*- lexical-binding: t; -*-
+
+;; M-m is the leader, as Spacemacs's Emacs-style leader (`back-to-indentation'
+;; it replaces is also M-x away).  Groups keep the old M-n mnemonics:
+;;
+;;   b browse   f file   i insert   j jump   w window and view   x misc
+;;
+;; M-n itself is "next" in Romacs's agent chats and prompts, so it would not
+;; reach these keys there.  Groups still waiting for their packages: c compile
+;; (mql-mode), h help (popup dictionary), t timeclock (not in Romacs).
+
+(defvar-keymap fatfingererr/leader-map
+  :doc "Personal keys under M-m."
+  ;; b: browse
+  "b p" #'browse-url-at-point
+  "b o" #'fatfingererr/open-google
+  ;; f: file (Spacemacs SPC f f)
+  "f f" #'fatfingererr/find-file-from-home
+  ;; i: insert
+  "i t" #'fatfingererr/timestamp
+  "i r" #'fatfingererr/update-revision
+  "i e e" #'fatfingererr/insert-emoticon
+  "i e 1" #'fatfingererr/emoticon-happy
+  "i e 2" #'fatfingererr/emoticon-nothing
+  "i e 3" #'fatfingererr/emoticon-cry
+  "i e 4" #'fatfingererr/emoticon-haha
+  "i e 5" #'fatfingererr/emoticon-shock
+  "i e 6" #'fatfingererr/emoticon-fuck
+  "i e 7" #'fatfingererr/emoticon-hehehe
+  "i e 8" #'fatfingererr/emoticon-smoke
+  "i e 9" #'fatfingererr/emoticon-hit
+  "i e 0" #'fatfingererr/emoticon-helpless
+  ;; j: jump (built-in imenu in place of the imenu-list package)
+  "j i" #'imenu
+  ;; w: window and view
+  "w f e" #'fatfingererr/follow-tail-on     ; e: enable
+  "w f d" #'fatfingererr/follow-tail-off    ; d: disable
+  ;; x: misc
+  "x s" #'mark-paragraph                    ; the block point is in
+  "x a ;" #'fatfingererr/align-repeat-semicolon
+  "x a ," #'fatfingererr/align-repeat-comma)
+(keymap-global-set "M-m" fatfingererr/leader-map)
+
+;; Habits kept from Spacemacs, over Emacs's own keys.
+(keymap-global-set "C-b" #'fixup-whitespace)   ; was `backward-char'
+(keymap-global-set "C-x 2" #'fatfingererr/split-window-below-and-focus)
+(keymap-global-set "C-x 3" #'fatfingererr/split-window-right-and-focus)
+(keymap-global-set "M-g TAB" #'fatfingererr/quick-goto-define)
+(keymap-global-set "M-g h" #'fatfingererr/goto-function-line)
+(keymap-global-set "M-g d" #'fatfingererr/goto-define)
+(keymap-global-set "M-g f" #'fatfingererr/goto-function)
+
+;;; keys.el ends here
