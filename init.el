@@ -54,8 +54,29 @@
   (dolist (module fatfingererr/modules)
     (load (expand-file-name (concat module ".el") dir) nil t t)))
 
+(defun fatfingererr/agent-title-with-harness (title harness)
+  "Prefix TITLE with the name of the Codex or Claude HARNESS."
+  (let ((name (format "%s" harness)))
+    (if (member name '("codex" "claude"))
+        (concat "[" name "] "
+                (replace-regexp-in-string
+                 "\\`\\(?:\\[\\(?:codex\\|claude\\)\\][ \t]*\\)+" "" title))
+      title)))
+
+(defun fatfingererr/agent-chat-rename ()
+  "Rename the current agent chat and prefix the title by harness."
+  (interactive)
+  (let* ((session (romacs-agent-menu--session))
+         (harness (romacs-agent-harness session))
+         (title (read-string "Title: "
+                             (fatfingererr/agent-title-with-harness
+                              (romacs-agent-title session) harness))))
+    (romacs-agent-chat-rename
+     (fatfingererr/agent-title-with-harness title harness))))
+
 (with-eval-after-load 'romacs-agent-menu
   (keymap-set romacs-agent-log-mode-map "C-c s" #'romacs-agent-chat-settle)
-  (keymap-set romacs-agent-log-mode-map "C-c r" #'romacs-agent-chat-resume))
+  (keymap-set romacs-agent-log-mode-map "C-c r" #'romacs-agent-chat-resume)
+  (keymap-set romacs-agent-log-mode-map "C-c C-r" #'fatfingererr/agent-chat-rename))
 
 ;;; init.el ends here
