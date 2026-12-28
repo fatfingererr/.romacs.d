@@ -2,4 +2,14 @@
 # name: test-it
 # key: tst
 # --
-改完幫我在獨立的 Romacs 裡測試, 確認 ${1:功能} 正常, 有問題就修。$0
+Please test ${1:the change} thoroughly in an isolated Romacs, and fix what you find.
+
+- Never touch my running session or my real configuration, state or data. Use a separate profile, state directory and test files, and launch your own Romacs instance.
+- Before testing, list the behaviours to cover: the main flow, every option or key binding involved, edge cases, error paths and the existing behaviour around it that must not break.
+- Test the real path a user takes (startup, reload, opening the relevant buffers, real key bindings) rather than only calling functions directly.
+- Record evidence for each check: the observed values, messages, buffer contents or screenshots, not just a pass or fail.
+- Watch the Messages buffer and the logs for warnings and errors, including ones that appear and vanish as notifications.
+- When a check fails, find the root cause, fix it in the source, and rerun that check plus anything the fix could affect. Tell apart failures caused by the test itself from real problems.
+- If something cannot be fixed or cannot be tested, say so plainly and explain why; do not skip it silently or weaken the test.
+- Clean up afterwards: stop every process you started, remove temporary files and leave no state behind.
+- Report a table of what was tested, the result and the evidence, followed by what you changed, what remains open, and anything I need to do myself, such as reloading my config or restarting.$0

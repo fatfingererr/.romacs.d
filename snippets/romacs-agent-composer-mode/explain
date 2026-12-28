@@ -2,4 +2,17 @@
 # name: explain
 # key: ex
 # --
-用中文解釋 ${1:這段程式碼}, 列點說明。$0
+Please explain ${1:this code} to me, as bullet points.
+
+- Answer in Traditional Chinese with Taiwanese wording: write 程式 not 程序, 檔案 not 文件, 資料 not 數據, 設定 not 配置, 預設 not 默認, 網路 not 網絡, 支援 not 支持, 訊息 not 信息.
+- Start with a one or two sentence summary of what it does and why it exists.
+- Describe how it works step by step, in the order things actually happen at run time, not in the order they appear in the file.
+- Point to the key files, functions and lines, with paths I can open, and say what each one is responsible for.
+- Explain the data flow: what goes in, what comes out, what state it reads or changes, and who calls it.
+- Explain the design choices: why it is done this way, what alternatives exist, and what trade-offs were made. Quote comments, commit messages or documentation where they state the reason.
+- List the assumptions and invariants it relies on, and what breaks if they do not hold.
+- Point out pitfalls, surprising behaviour, known limitations and anything that looks like a bug, keeping facts you checked separate from guesses.
+- Give a short concrete example or walk-through with real values to make the explanation tangible.
+- If it depends on concepts I may not know, explain those briefly first.
+- Keep technical terms, identifiers, commands and code in English, and keep the rest concise.
+- End with what I should read next if I want to go deeper, and any open questions you could not answer from the code.$0

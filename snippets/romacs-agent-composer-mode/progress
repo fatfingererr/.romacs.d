@@ -1,0 +1,18 @@
+# -*- mode: snippet -*-
+# name: progress
+# key: prog
+# --
+How is it going? Please give me a progress update. Keep working afterwards unless something below needs me.
+
+- Answer in Traditional Chinese with Taiwanese wording: write 程式 not 程序, 檔案 not 文件, 資料 not 數據, 設定 not 配置, 預設 not 默認, 網路 not 網絡, 支援 not 支持, 訊息 not 信息. Keep technical terms, identifiers, commands and paths in English.
+- Goal: restate in one line what you are working on, so I know we are still aligned.
+- Done: what is finished and verified, with the evidence (tests run, results, commits, files changed).
+- In progress: what you are doing right now and how far along it is.
+- Next: the remaining steps in order, with a rough estimate for each and for the whole task.
+- Problems: anything failing, slow, flaky or surprising, what you have tried and what you plan to try next.
+- Blocked: anything waiting on me, on another session, on a lock or build slot, or on an external service.
+- Decisions: questions only I can answer, each with the options and your recommendation.
+- Risks: anything that could change the plan, the scope or the estimate, and anything you might have broken or left behind.
+- Changes: files, settings, processes or state you have touched outside the obvious scope, including running processes I should know about.
+- Confidence: how sure you are that the current approach will work, and what would change your mind.
+- Keep it short and factual, with one line per bullet where possible. Say clearly if something is unverified, and do not round partial work up to done.$0

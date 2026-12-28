@@ -2,4 +2,16 @@
 # name: review
 # key: rv
 # --
-幫我 review ${1:這個改動}, 列出問題和建議, 先不要改。$0
+Please review ${1:this change} carefully. Do not modify anything; report only.
+
+- Start by stating what the change is meant to do, in a few bullets, so we agree on the intent before judging the code.
+- Correctness: logic errors, wrong conditions, off-by-one mistakes, unhandled cases, broken invariants and behaviour that differs from the stated intent.
+- Edge cases: empty, missing or very large input, unusual characters and encodings, concurrency and ordering, failures halfway through, and different platforms.
+- Error handling: errors that are swallowed, unclear messages, missing cleanup and partial state left behind.
+- Tests: whether the change is covered, whether the tests would actually catch a regression, and which cases are missing.
+- Security and privacy: secrets, injection, unsafe paths, permissions and personal data.
+- Performance: needless work, repeated scans, blocking calls and anything that grows with input or history.
+- Design and style: consistency with the surrounding code and repository conventions, naming, duplication, dead code, and comments or documentation that no longer match.
+- For each finding give the file and line, a severity (blocker, important, minor or nit), what is wrong, a concrete failure scenario, and a suggested fix.
+- Order findings from most to least severe, and say clearly which ones you are sure of and which are only suspicions.
+- End with a short verdict: ready, ready after small fixes, or needs rework, and the three things most worth fixing first.$0

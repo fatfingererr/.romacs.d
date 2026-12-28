@@ -2,4 +2,14 @@
 # name: commit-push
 # key: cmp
 # --
-幫我 commit + push 吧, commit 要英文$0
+Please commit and push the current work.
+
+- Review the full diff first. Make sure every change belongs to this task and nothing unrelated, generated or temporary is included.
+- Stage only the files this task owns. Leave other people's edits, local experiments, build output and editor files alone, and tell me about anything you left out.
+- Check for secrets before staging: API keys, tokens, passwords, credentials files, private paths or personal data. If you find any, stop and tell me instead of committing.
+- Run the checks that cover the changed code (tests, linters, formatters, builds) and confirm they pass. If something fails, fix it or report it; never commit around a failure.
+- Write the commit message in English: an imperative subject line of at most 72 characters, a blank line, then a short body that explains what changed and why, wrapped at 72 columns.
+- Follow the repository's own commit conventions (signing, trailers, issue references) if it has any.
+- Push to the branch's upstream remote. Never force-push, never push to main or master unless I asked for it, and never rewrite published history.
+- If the push is rejected, the branch has diverged or a hook fails, stop and explain what happened rather than working around it.
+- When it is done, report the commit hash, the subject line, the files committed, the branch and remote it went to, and confirm that local and remote are in sync.$0

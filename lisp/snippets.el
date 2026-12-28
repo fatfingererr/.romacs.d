@@ -17,6 +17,12 @@
   (setq yas-snippet-dirs (list (expand-file-name "snippets" fatfingererr/config-directory)))
   (yas-global-mode 1)
   ;; Prompt snippets live in snippets/romacs-agent-composer-mode/.
-  (add-hook 'romacs-agent-composer-mode-hook #'fatfingererr/yas-in-agent-composer))
+  (add-hook 'romacs-agent-composer-mode-hook #'fatfingererr/yas-in-agent-composer)
+  ;; The hook reaches composers made from now on; turn it on in those already
+  ;; open too, so a reload (M-m f e R) reaches running chats.
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (derived-mode-p 'romacs-agent-composer-mode)
+        (fatfingererr/yas-in-agent-composer)))))
 
 ;;; snippets.el ends here

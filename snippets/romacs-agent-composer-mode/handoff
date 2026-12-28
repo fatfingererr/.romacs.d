@@ -2,6 +2,14 @@
 # name: handoff
 # key: hand
 # --
-接續昨天 ${1:任務名稱} 的工作。
-先完整讀 ${2:HANDOFF.md 的路徑}, 照它的下一步順序做。
-先回報現況再動手。$0
+Please pick up the work on ${1:the task} where it was left.
+
+- Read the handoff document in full first: ${2:path to HANDOFF.md}. Also read the documents, status files and decisions it points to before touching anything.
+- Restate in a few bullets what the goal is, what is already done, what is in progress and what the agreed next steps are, so I can confirm we share the same picture.
+- Check that the real state matches the document: the repository, branch, worktree, uncommitted changes, running processes, locks and build slots it mentions. List every difference you find.
+- Check whether anything changed since the handoff was written, such as new commits on the base branch, other sessions working on the same files, or resources that are no longer available.
+- Note the constraints that still apply: what needs my approval (pushing, signing, tagging, releasing, deleting), resource limits, and files owned by other people or sessions.
+- Propose the order in which you will do the next steps, with a rough estimate for each and the checks that will show each step is done.
+- Flag open questions or decisions only I can make, with your recommendation for each.
+- Report all of this first and wait for my go-ahead before you change anything.
+- Once I agree, keep the handoff document up to date as you work, so the next session can continue from it.$0
