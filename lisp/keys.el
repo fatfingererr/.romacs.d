@@ -21,6 +21,10 @@
   "b o" #'fatfingererr/open-google
   ;; f: file (Spacemacs SPC f f, and SPC f e R to reload the config)
   "f f" #'fatfingererr/find-file-from-home
+  "f e d" (lambda ()
+            "Open the personal Romacs init file."
+            (interactive)
+            (find-file (expand-file-name "init.el" fatfingererr/config-directory)))
   "f e R" #'fatfingererr/reload-init
   ;; i: insert
   "i t" #'fatfingererr/timestamp
@@ -53,6 +57,13 @@
 (keymap-global-set "C-b" #'fixup-whitespace)   ; was `backward-char'
 (keymap-global-set "C-x 2" #'fatfingererr/split-window-below-and-focus)
 (keymap-global-set "C-x 3" #'fatfingererr/split-window-right-and-focus)
+;; Use the same window order regardless of which window has focus.
+(dolist (number (number-sequence 1 9))
+  (let ((window-number number))
+    (keymap-global-set (format "M-%d" window-number)
+                       (lambda ()
+                         (interactive)
+                         (fatfingererr/select-numbered-window window-number)))))
 (keymap-global-set "M-g TAB" #'fatfingererr/quick-goto-define)
 (keymap-global-set "M-g h" #'fatfingererr/goto-function-line)
 (keymap-global-set "M-g d" #'fatfingererr/goto-define)

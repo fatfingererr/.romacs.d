@@ -1,4 +1,13 @@
-;;; window.el --- Splitting windows  -*- lexical-binding: t; -*-
+;;; window.el --- Splitting and selecting windows  -*- lexical-binding: t; -*-
+
+(defun fatfingererr/select-numbered-window (number)
+  "Select window NUMBER (starting at 1) in the current frame."
+  (let* ((frame (selected-frame))
+         (windows (window-list frame 'no-minibuffer (frame-first-window frame)))
+         (window (nth (1- number) windows)))
+    (if window
+        (select-window window)
+      (user-error "No window %d in this frame" number))))
 
 (defun fatfingererr/split-window-below-and-focus ()
   "Split the selected window in two, one above the other, and select the new one."

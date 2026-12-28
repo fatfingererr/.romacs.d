@@ -1,4 +1,4 @@
-;;; ui.el --- Fonts and moving between windows  -*- lexical-binding: t; -*-
+;;; ui.el --- Fonts and frame cursor color  -*- lexical-binding: t; -*-
 
 ;; Every window's text at 12 points, below the stock 14 (:height is in
 ;; tenths of a point).
@@ -20,9 +20,5 @@ Child frames, such as floating prompts, keep the colour Romacs gives them."
 (add-hook 'after-make-frame-functions #'fatfingererr/give-frames-cursor-color)
 (add-hook 'enable-theme-functions #'fatfingererr/give-frames-cursor-color)
 (fatfingererr/give-frames-cursor-color)
-
-;; Move between windows with Meta and the arrow keys (M-<left> and so on).
-;; Meta rather than Shift: Shift with the arrows selects text.
-(windmove-default-keybindings 'meta)
 
 ;;; ui.el ends here
