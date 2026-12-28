@@ -102,4 +102,20 @@ to, paused or not: a buffer switched to opens on its last line."
   (fatfingererr/follow-tail-mode -1)
   (message "Stopped following %s" (buffer-name)))
 
+;; Every agent chat follows from the start; M-m w f d turns one off.
+(defun fatfingererr/follow-tail-agent-chat ()
+  "Follow the end of this agent chat."
+  (fatfingererr/follow-tail-mode 1))
+
+(add-hook 'romacs-agent-log-mode-hook #'fatfingererr/follow-tail-agent-chat)
+
+;; On a reload only agent chats are followed: turn it on in the open ones, and
+;; off in any other buffer where it was turned on by hand.
+(dolist (buffer (buffer-list))
+  (with-current-buffer buffer
+    (cond ((derived-mode-p 'romacs-agent-log-mode)
+           (fatfingererr/follow-tail-agent-chat))
+          (fatfingererr/follow-tail-mode
+           (fatfingererr/follow-tail-mode -1)))))
+
 ;;; follow-tail.el ends here

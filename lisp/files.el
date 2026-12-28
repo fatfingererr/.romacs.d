@@ -6,6 +6,12 @@
   (let ((default-directory (file-name-as-directory (expand-file-name "~"))))
     (call-interactively #'find-file)))
 
+(defun fatfingererr/open-init ()
+  "Open the init.el in the personal Romacs configuration directory."
+  (interactive)
+  (find-file (expand-file-name "init.el" fatfingererr/config-directory)))
+
+
 (defun fatfingererr/reload-init ()
   "Load the init file again, as Spacemacs's SPC f e R reloads its config.
 Settings made with `setq' take the new values; variables made with

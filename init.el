@@ -34,6 +34,7 @@
 (defconst fatfingererr/modules
   '("defaults"     ; auto-save, file types, shells
     "ui"           ; font size, moving between windows
+    "recovery"     ; crash checkpoint instructions
     "agents"       ; agent harness arguments and accounts
     "packages"     ; third-party packages: use-package, installed from Git
     "wakatime"     ; WakaTime coding time
@@ -52,5 +53,9 @@
 (let ((dir (expand-file-name "lisp" fatfingererr/config-directory)))
   (dolist (module fatfingererr/modules)
     (load (expand-file-name (concat module ".el") dir) nil t t)))
+
+(with-eval-after-load 'romacs-agent-menu
+  (keymap-set romacs-agent-log-mode-map "C-c s" #'romacs-agent-chat-settle)
+  (keymap-set romacs-agent-log-mode-map "C-c r" #'romacs-agent-chat-resume))
 
 ;;; init.el ends here

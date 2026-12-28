@@ -19,4 +19,24 @@
 ;; The Python shell is IPython.
 (setq python-shell-interpreter "ipython3")
 
+;; Windows FIND.EXE cannot enumerate files. Use Git for Windows' GNU
+;; find and Bash for xref directory searches, including Elisp references.
+(when (and (eq system-type 'windows-nt)
+           (file-executable-p "C:/Program Files/Git/bin/bash.exe")
+           (file-executable-p "C:/Program Files/Git/usr/bin/find.exe")
+           (executable-find "grep"))
+  (defun fatfingererr/xref-with-gnu-find (search regexp files dir ignores &optional delimited)
+    (if (file-remote-p dir)
+        (funcall search regexp files dir ignores delimited)
+      (require 'grep)
+      (let ((shell-file-name "C:/Program Files/Git/bin/bash.exe")
+            (shell-command-switch "-c")
+            (grep-find-use-xargs nil)
+            (grep-find-template
+             "'C:/Program Files/Git/usr/bin/find.exe' -H <D> <X> -type f <F> -exec grep <C> -nH --null -e <R> {} +"))
+        (funcall search regexp files dir ignores delimited))))
+  (with-eval-after-load 'xref
+    (advice-add 'xref-matches-in-directory :around #'fatfingererr/xref-with-gnu-find)))
+
+
 ;;; defaults.el ends here

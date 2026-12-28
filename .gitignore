@@ -24,3 +24,7 @@ memo.org
 
 # Portable Windows tools installed locally
 /bin/
+
+# Local source index
+/TAGS
+/.TAGS-*

@@ -21,10 +21,7 @@
   "b o" #'fatfingererr/open-google
   ;; f: file (Spacemacs SPC f f, and SPC f e R to reload the config)
   "f f" #'fatfingererr/find-file-from-home
-  "f e d" (lambda ()
-            "Open the personal Romacs init file."
-            (interactive)
-            (find-file (expand-file-name "init.el" fatfingererr/config-directory)))
+  "f e d" #'fatfingererr/open-init
   "f e R" #'fatfingererr/reload-init
   ;; i: insert
   "i t" #'fatfingererr/timestamp
