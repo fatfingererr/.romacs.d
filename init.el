@@ -25,6 +25,7 @@
     "files"        ; finding files from home, opening Google
     "window"       ; splitting and selecting the new window
     "follow-tail"  ; keeping a buffer's windows at its end
+    "memo"         ; memo.org, opened at startup
     "jump"         ; C++ Class::name jumps
     "keys")        ; every personal key, last: it binds the commands above
   "The modules in lisp/, in the order they load.")

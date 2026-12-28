@@ -18,3 +18,6 @@ dist/
 
 # Local secrets: never committed
 secrets.el
+
+# A private memo, opened at startup
+memo.org

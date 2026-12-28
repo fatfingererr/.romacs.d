@@ -32,6 +32,7 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 
 - `init.el`: loads each module in `lisp/` by path, in order. `lisp/` stays off the load path: names such as `org.el` and `files.el` would shadow GNU's libraries.
 - `install.ps1`: makes Romacs load `init.el` on Windows.
+- `memo.org`: a private memo, opened at startup. It is ignored by Git, as this repository is public.
 - `lisp/`: one module per concern, ported from the old Spacemacs layer.
 - `snippets/`: yasnippet snippets by major mode (C++, Emacs Lisp, Markdown, Org, Rust, and agent chat prompts). Markdown's are under `romacs-markdown-mode/`, the mode Romacs gives Markdown buffers: `markdown-mode` is an alias of it, so a `.yas-parents` naming `markdown-mode` would make a cycle. Rust's are under `rust-ts-mode/`, the mode Romacs gives `.rs` files with its bundled grammar. Prompt snippets for agent chats are under `romacs-agent-composer-mode/`; `snippets.el` turns yasnippet on in the composer, which `yas-global-mode` passes over (its buffer name starts with a space).
 
@@ -49,7 +50,8 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 | `jump.el` | C++ jumps between `Class::name` definitions and uses |
 | `files.el` | finding files from home, opening Google |
 | `window.el` | splitting a window and selecting the new one |
-| `follow-tail.el` | keeping a buffer's windows at its end, as `tail -f` |
+| `follow-tail.el` | keeping a buffer's windows at its end, as `tail -f`; a command in it pauses that for 5 seconds |
+| `memo.el` | opening `memo.org` at startup |
 | `keys.el` | every personal key: the `M-m` leader and kept Spacemacs keys |
 
 ## Packages
