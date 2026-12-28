@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: commit-push
+# key: cmp
+# --
+幫我 commit + push 吧, commit 要英文$0

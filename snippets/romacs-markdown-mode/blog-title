@@ -1,0 +1,11 @@
+# -*- mode: snippet -*-
+# name: blog-title
+# key: title
+# --
+{:title "$1"
+ :layout :post
+ :tags  ["example"]
+ :toc false}
+
+<br/>
+$0

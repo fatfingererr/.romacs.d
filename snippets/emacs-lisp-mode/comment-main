@@ -1,0 +1,13 @@
+# -*- mode: snippet -*-
+# name: comment-main
+# key: ===
+# --
+;; +=======================================================================+
+${1:$(concat ";; |" (apply 'concat (make-list (- 70 (string-width yas-text)) " ")) yas-text " |")}
+;; +=======================================================================+
+;; Subject : $1
+;; Author  : Ruei-Ci Wang
+;; GitHub  : fatfingererr
+;; E-Mail  : fatfingererr [at] gmail [dot] com
+
+$0

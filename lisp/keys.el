@@ -6,8 +6,8 @@
 ;;   b browse   f file   i insert   j jump   w window and view   x misc
 ;;
 ;; M-n itself is "next" in Romacs's agent chats and prompts, so it would not
-;; reach these keys there.  Groups still waiting for their packages: c compile
-;; (mql-mode), h help (popup dictionary), t timeclock (not in Romacs).
+;; reach these keys there.  Groups still waiting for their packages: h help
+;; (popup dictionary), t timeclock (not in Romacs).
 
 (defvar fatfingererr/leader-map nil
   "Personal keys under M-m.")
@@ -25,6 +25,8 @@
   ;; i: insert
   "i t" #'fatfingererr/timestamp
   "i r" #'fatfingererr/update-revision
+  "i s" #'yas-insert-snippet                ; Spacemacs M-n i s
+  "i S n" #'yas-new-snippet                 ; Spacemacs M-n i S n
   "i e e" #'fatfingererr/insert-emoticon
   "i e 1" #'fatfingererr/emoticon-happy
   "i e 2" #'fatfingererr/emoticon-nothing

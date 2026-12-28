@@ -1,0 +1,10 @@
+# -*- mode: snippet -*-
+# name: comment-step
+# key: ---
+# --
+;; $1
+;; -------------------------------------------------------------------------
+;; Subject : $1
+;; `(format-time-string "%Y-%m-%d %a %H:%M:%S" (current-time))` ; Last revision:
+
+$0

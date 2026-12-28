@@ -33,12 +33,16 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 - `init.el`: loads each module in `lisp/` by path, in order. `lisp/` stays off the load path: names such as `org.el` and `files.el` would shadow GNU's libraries.
 - `install.ps1`: makes Romacs load `init.el` on Windows.
 - `lisp/`: one module per concern, ported from the old Spacemacs layer.
+- `snippets/`: yasnippet snippets by major mode (C++, Emacs Lisp, Markdown, Org, Rust, and agent chat prompts). Markdown's are under `romacs-markdown-mode/`, the mode Romacs gives Markdown buffers: `markdown-mode` is an alias of it, so a `.yas-parents` naming `markdown-mode` would make a cycle. Rust's are under `rust-ts-mode/`, the mode Romacs gives `.rs` files with its bundled grammar. Prompt snippets for agent chats are under `romacs-agent-composer-mode/`; `snippets.el` turns yasnippet on in the composer, which `yas-global-mode` passes over (its buffer name starts with a space).
 
 | Module | What it holds |
 |---|---|
-| `defaults.el` | auto-save and lock files off, file types, the Python shell |
+| `defaults.el` | spell checking, auto-save and lock files off, file types, the Python shell |
 | `ui.el` | font size, moving between windows with `M-<arrow>` |
 | `agents.el` | Romacs agent harness arguments and accounts |
+| `packages.el` | third-party packages: `use-package`, installed from Git with `:vc` |
+| `wakatime.el` | WakaTime coding time; the key stays in `~/.wakatime.cfg` |
+| `snippets.el` | yasnippet, with the snippets in `snippets/` |
 | `org.el` | Org editing and Babel settings, HTML export colours, subtree to TASK.org |
 | `editing.el` | timestamps, revision lines, aligning `;` and `,` |
 | `emoticon.el` | emoticons by name and by number |
@@ -48,8 +52,17 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 | `follow-tail.el` | keeping a buffer's windows at its end, as `tail -f` |
 | `keys.el` | every personal key: the `M-m` leader and kept Spacemacs keys |
 
+## Packages
+
+Each package module declares its package with `use-package` and `:vc`, its
+Git repository. The first start clones what is missing into
+`~/.config/romacs/elpa`. Romacs's Windows build makes no network connections
+of its own yet, so package.el cannot fetch from MELPA there; git connects by
+itself.
+
 ## Keys
 
 `M-m` is the leader, as in Spacemacs's Emacs style. Groups: `b` browse,
-`f` file, `i` insert, `j` jump, `w` window and view, `x` misc. See
+`f` file, `i` insert (`i s` inserts a snippet, `i S n` makes one), `j` jump,
+`w` window and view, `x` misc. See
 `lisp/keys.el` for the full list.

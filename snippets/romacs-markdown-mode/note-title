@@ -1,0 +1,48 @@
+# -*- mode: snippet -*-
+# name: note-title
+# key: note-title
+# --
+{:layout :post
+ :title  "$1"
+ :date "`(format-time-string "%Y-%m-%d" (current-time))`"
+ :tags ["$2"]
+}
+
+$0
+
+<!-- 記得改檔名 -->
+
+
+
+
+
+
+<!-- more -->
+
+## Title 1
+
+
+
+
+## Title 2
+
+
+
+
+
+
+> 引言
+>
+> 
+
+``` 程式碼區塊
+
+```
+
+![圖片名稱](../../img/圖片位置)
+
+*圖片描述*
+
+
+## 參考資料
+

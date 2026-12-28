@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# name: insert-cmd
+# key: insert-cmd
+# --
+#+BEGIN_SRC emacs-lisp
+(save-window-excursion (async-shell-command (concat "cd " $1 " && $2") nil 0))
+#+END_SRC
+$0

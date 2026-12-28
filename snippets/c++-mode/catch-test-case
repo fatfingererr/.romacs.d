@@ -1,0 +1,21 @@
+# -*- mode: snippet -*-
+# name: catch-test-case
+# key: test-case
+# --
+TEST_CASE("Test Group 1"){
+
+  SECTION("Test Section 1"){
+
+
+    REQUIRE(something==true);
+  }
+
+  SECTION("Test Section 2"){
+
+
+    REQUIRE(another==true);
+  }
+
+} // TEST_CASE
+
+$0

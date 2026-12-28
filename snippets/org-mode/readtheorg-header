@@ -1,0 +1,53 @@
+# -*- mode: snippet -*-
+# name: readtheorg-header
+# key: doc-header
+# --
+#+TITLE:     $1
+#+AUTHOR:    fatfingererr
+#+EMAIL:     (concat "fatfingererr" at-sign "gmail.com")
+#+DATE:      2017-$3-$4
+#+LANGUAGE:  zh-TW
+#+OPTIONS:   H:4 num:nil toc:2
+#+SETUPFILE: theme-readtheorg.setup
+
+#+begin_EXPORT html
+<script src="js/mathjax/MathJax.js?config=TeX-AMS-MML_HTMLorMML,local/local" type="text/javascript"></script>
+<div class="right">
+<a href="https://www.ffe.tw/series.html" class="fa fa-home"> Blog</a>&nbsp;&nbsp;|&nbsp;&nbsp;
+<a href="https://github.com/fatfingererr/note/blob/master/$2.org" class="fa fa-github"> GitHub</a>
+</div>
+#+end_EXPORT
+
+-----
+
+#+begin_warning
+$5筆記還在紀錄中尚未上傳，下方若有參考資料可先行閱讀
+#+end_warning
+
+
+
+
+
+
+
+
+
+
+-----
+* 參考資料
+***** TODO 1. $0
+
+* 
+-----
+#+begin_note
+右下角的 *OPEN CHAT* 可以即時討論，歡迎留言給予建議與指教，也可以與我打個招呼
+#+end_note
+
+#+BEGIN_EXPORT html
+<script>
+  ((window.gitter = {}).chat = {}).options = {
+    room: 'fatfingererr-notes/Lobby'
+  };
+</script>
+<script src="https://sidecar.gitter.im/dist/sidecar.v1.js" async defer></script>
+#+END_EXPORT

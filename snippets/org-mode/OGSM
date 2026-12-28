@@ -1,0 +1,33 @@
+# -*- mode: snippet -*-
+# name: Obejectives-Goals-Strategies-Measures
+# key: ogsm
+# --
+
+*** Objective
+# Defining an over-arching breakthrough vision
+# Example:
+#     To become the world leader in electric van manufacturethrough developing
+#     cutting-edge battery technology, high-performance motors, and an innovative
+#     workforce.
+ 
+*** Goal
+# Slepping stones to achieving the higher level objective
+# Specific/ Measurable/ Achievable/ Compatible
+# Example:
+#     Within the next 10 months, develop a battery pack capable of giving a
+#     10,000 lb vehicle a range of 650 miles.
+
+*** Strategy
+# the choices we make to achieve our objective
+# Where we choose to focus
+# Should be flexible
+# Example:
+#     Setting up a well-resourced, dynamic HR team that is capable of running
+#     an accelerated recruitment program for bringing expert engineers on board.
+
+*** Measurement
+# Numerical benchmarks on our progress
+# KPIs used as checkpoints to detemine if our strategies are working
+
+
+

@@ -1,0 +1,10 @@
+# -*- mode: snippet -*-
+# name: todo-comment
+# key: todo
+# --
+/* TODO $1
+ *
+ * $2
+ *
+ */
+$0

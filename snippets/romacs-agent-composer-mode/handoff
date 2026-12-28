@@ -1,0 +1,7 @@
+# -*- mode: snippet -*-
+# name: handoff
+# key: hand
+# --
+接續昨天 ${1:任務名稱} 的工作。
+先完整讀 ${2:HANDOFF.md 的路徑}, 照它的下一步順序做。
+先回報現況再動手。$0

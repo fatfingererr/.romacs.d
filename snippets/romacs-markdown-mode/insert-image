@@ -1,0 +1,6 @@
+# -*- mode: snippet -*-
+# name: insert-image
+# key: img
+# --
+<img src="$1" width="100%">
+$0

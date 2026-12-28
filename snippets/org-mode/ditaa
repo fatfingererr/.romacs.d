@@ -1,0 +1,15 @@
+# -*- mode: snippet -*-
+# name: ditaa
+# key: ditaa
+# --
+#+BEGIN_SRC ditaa :file :file images/$1.png :cmdline -r
+$0    +--------+   +-------+    +-------+
+      |        | --+ ditaa +--> |       |
+      |  Text  |   +-------+    |diagram|
+      |Document|   |!magic!|    |       |
+      |     {d}|   |       |    |       |
+      +---+----+   +-------+    +-------+
+          :                         ^
+          |       Lots of work      |
+          +-------------------------+
+#+END_SRC

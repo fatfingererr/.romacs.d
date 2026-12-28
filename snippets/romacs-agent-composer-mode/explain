@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: explain
+# key: ex
+# --
+用中文解釋 ${1:這段程式碼}, 列點說明。$0

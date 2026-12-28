@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: test-it
+# key: tst
+# --
+改完幫我在獨立的 Romacs 裡測試, 確認 ${1:功能} 正常, 有問題就修。$0
