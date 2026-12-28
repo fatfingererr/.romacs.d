@@ -6,6 +6,14 @@
   (let ((default-directory (file-name-as-directory (expand-file-name "~"))))
     (call-interactively #'find-file)))
 
+(defun fatfingererr/reload-init ()
+  "Load the init file again, as Spacemacs's SPC f e R reloads its config.
+Settings made with `setq' take the new values; variables made with
+`defvar', and settings since deleted, keep what they had until a restart."
+  (interactive)
+  (load user-init-file nil t)
+  (message "Reloaded %s" user-init-file))
+
 (defun fatfingererr/open-google ()
   "Open Google in the default browser."
   (interactive)

@@ -9,13 +9,19 @@
 ;; reach these keys there.  Groups still waiting for their packages: c compile
 ;; (mql-mode), h help (popup dictionary), t timeclock (not in Romacs).
 
-(defvar-keymap fatfingererr/leader-map
-  :doc "Personal keys under M-m."
+(defvar fatfingererr/leader-map nil
+  "Personal keys under M-m.")
+
+;; Built afresh on every load, not with `defvar-keymap': its `defvar' keeps
+;; the old map on a reload (M-m f e R), so a key added here would not appear.
+(setq fatfingererr/leader-map
+ (define-keymap
   ;; b: browse
   "b p" #'browse-url-at-point
   "b o" #'fatfingererr/open-google
-  ;; f: file (Spacemacs SPC f f)
+  ;; f: file (Spacemacs SPC f f, and SPC f e R to reload the config)
   "f f" #'fatfingererr/find-file-from-home
+  "f e R" #'fatfingererr/reload-init
   ;; i: insert
   "i t" #'fatfingererr/timestamp
   "i r" #'fatfingererr/update-revision
@@ -38,7 +44,7 @@
   ;; x: misc
   "x s" #'mark-paragraph                    ; the block point is in
   "x a ;" #'fatfingererr/align-repeat-semicolon
-  "x a ," #'fatfingererr/align-repeat-comma)
+  "x a ," #'fatfingererr/align-repeat-comma))
 (keymap-global-set "M-m" fatfingererr/leader-map)
 
 ;; Habits kept from Spacemacs, over Emacs's own keys.
