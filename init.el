@@ -36,7 +36,10 @@
     "ui"           ; font size, moving between windows
     "recovery"     ; crash checkpoint instructions
     "agents"       ; agent harness arguments and accounts
+    "agent-context" ; live Lisp queries for Romacs agents
+    "agent-elisp"   ; source trees, bindings and references
     "packages"     ; third-party packages: use-package, installed from Git
+    "weather"      ; wttrin weather forecasts
     "wakatime"     ; WakaTime coding time
     "snippets"     ; yasnippet, with the snippets in snippets/
     "org"          ; Org editing, Babel, HTML export
@@ -62,6 +65,22 @@
                 (replace-regexp-in-string
                  "\\`\\(?:\\[\\(?:codex\\|claude\\)\\][ \t]*\\)+" "" title))
       title)))
+
+(defun fatfingererr/agent-buffer-name-with-harness (original session)
+  "Add SESSION's harness prefix to the buffer name from ORIGINAL."
+  (let ((name (funcall original session)))
+    (save-match-data
+      (if (string-match "\\`\\*\\(?:sub\\)?agent: " name)
+          (let ((start (match-end 0)))
+            (concat (substring name 0 start)
+                    (fatfingererr/agent-title-with-harness
+                     (substring name start -1) (romacs-agent-harness session))
+                    "*"))
+        name))))
+
+(with-eval-after-load 'romacs-agent-log-source
+  (advice-add 'romacs-agent-log--buffer-name :around
+              #'fatfingererr/agent-buffer-name-with-harness))
 
 (defun fatfingererr/agent-chat-rename ()
   "Rename the current agent chat and prefix the title by harness."

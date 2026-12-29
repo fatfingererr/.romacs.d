@@ -32,6 +32,36 @@
       '(("claude" :config-dir "~/.claude" :effort "xhigh")
         ("codex" :config-dir "~/.codex")))
 
+(defvar fatfingererr/agent-usage-sessions nil)
+(defvar fatfingererr/agent-usage-timer nil)
+
+(defun fatfingererr/agent-refresh-usage ()
+  "Refresh configured agent accounts with the Limits view in the background."
+  (require 'romacs-agent-limits-view)
+  (with-current-buffer (get-buffer-create romacs-agent-limits--name)
+    (unless (derived-mode-p 'romacs-agent-limits-mode)
+      (romacs-agent-limits-mode))
+    (unless romacs-agent-limits--asking
+      (romacs-agent-limits-refresh))))
+
+(defun fatfingererr/agent-start-usage-monitor ()
+  "Start empty usage sessions and schedule account refreshes."
+  (require 'romacs-agent)
+  (dolist (provider '("claude" "codex"))
+    (unless (assoc provider fatfingererr/agent-usage-sessions)
+      (condition-case err
+          (push (cons provider
+                      (romacs-agent-start fatfingererr/config-directory nil
+                                          "Usage monitor" provider))
+                fatfingererr/agent-usage-sessions)
+        (error (message "Romacs usage session %s failed: %s"
+                        provider (error-message-string err))))))
+  (unless (timerp fatfingererr/agent-usage-timer)
+    (setq fatfingererr/agent-usage-timer
+          (run-at-time 5 1800 #'fatfingererr/agent-refresh-usage))))
+
+(add-hook 'emacs-startup-hook #'fatfingererr/agent-start-usage-monitor)
+
 ;; Keep tool calls compact in the transcript. RET opens the full details.
 (setq romacs-agent-log-output-lines 0
       romacs-agent-log-thinking-display 'hide)

@@ -1,0 +1,211 @@
+;;; agent-context.el --- Small live queries for Romacs agents  -*- lexical-binding: t; -*-
+
+;; The launch note is identical across projects.  No editor state goes into
+;; the system prompt.  The agent requests the skill and specific facts as needed.
+(defun fatfingererr/agent-context-note (_directory)
+  "Advertise the local skill to harnesses that have Romacs tools."
+  (when (romacs-agent--local-sockets-p)
+    (list :note
+          (concat
+           "For editor, code, configuration and data tasks where Romacs can help, "
+           "use the query-romacs skill. Read it once via romacs_eval with "
+           "(fatfingererr/agent-skill). The skill also covers reading GitHub "
+           "issues through Elisp and drafting replies. Prefer focused read-only Elisp. "
+           "Use fatfingererr/agent-context for live buffers, "
+           "fatfingererr/agent-symbol for runtime bindings and "
+           "fatfingererr/agent-query or fatfingererr/agent-file-query "
+           "for the Elisp AST, scopes, references and calls. "
+           "For package tasks, use the package-inspection examples in the skill "
+           "before listing or searching files. Return compact Lisp values directly. "
+           "Use external scripts or "
+           "intermediate files only when needed. Respect existing permissions. "
+           "For Git, read skills/romacs-git/SKILL.md in this configuration "
+           "or invoke /romacs-git in Claude Code. Run Git directly through "
+           "Romacs Elisp, without a shell."))))
+
+(with-eval-after-load 'romacs-agent-core
+  (add-hook 'romacs-agent-directory-functions #'fatfingererr/agent-context-note t))
+
+(defun fatfingererr/agent-skill ()
+  "Return the query-romacs skill from this configuration, without visiting it."
+  (save-match-data
+    (with-temp-buffer
+      (insert-file-contents
+       (expand-file-name "skills/query-romacs/SKILL.md" fatfingererr/config-directory))
+      (buffer-substring-no-properties (point-min) (point-max)))))
+
+(defun fatfingererr/agent-git-worktree-check (directory &rest paths)
+  "Return Git status and unstaged diff checks for DIRECTORY.
+Optional PATHS limit both checks.  Each result has :status and :output.
+The status check avoids optional index writes."
+  (let ((default-directory (file-name-as-directory (expand-file-name directory)))
+        (coding-system-for-read 'utf-8))
+    (list
+     :worktree
+     (with-temp-buffer
+       (let ((status (apply #'process-file "git" nil '(t t) nil
+                            "--no-optional-locks" "status" "--short" "--" paths)))
+         (list :status status :output (string-trim-right (buffer-string)))))
+     :diff-check
+     (with-temp-buffer
+       (let ((status (apply #'process-file "git" nil '(t t) nil
+                            "diff" "--check" "--" paths)))
+         (list :status status :output (string-trim-right (buffer-string))))))))
+
+(defun fatfingererr/agent-git-patch-check (directory patch)
+  "Check whether unified diff PATCH applies to the index in DIRECTORY.
+Return a plist with :status and :output.  The index is left untouched."
+  (unless (string-prefix-p "diff --git " patch)
+    (user-error "Expected a unified Git diff"))
+  (let ((default-directory (file-name-as-directory (expand-file-name directory)))
+        (coding-system-for-write 'utf-8-unix))
+    (with-temp-buffer
+      (insert patch)
+      (unless (bolp)
+        (insert "\n"))
+      (let ((status (call-process-region (point-min) (point-max) "git"
+                                         t '(t t) nil
+                                         "apply" "--cached" "--check" "-")))
+        (list :status status :output (string-trim (buffer-string)))))))
+
+(defun fatfingererr/agent-wmi-query (class properties)
+  "Read local Windows WMI CLASS and return rows as a list of alists.
+PROPERTIES is a nonempty list of field names.  Query root/cimv2 via
+Windows PowerShell and signal an error if the provider fails."
+  (unless (eq system-type 'windows-nt)
+    (user-error "This probe requires Windows"))
+  (unless (and (consp properties)
+               (seq-every-p
+                (lambda (name)
+                  (and (stringp name)
+                       (string-match-p "\\`[A-Za-z_][A-Za-z_0-9]*\\'" name)))
+                (cons class properties)))
+    (user-error "Expected a WMI class and a nonempty list of field names"))
+  (let ((powershell (executable-find "powershell.exe"))
+        (default-directory temporary-file-directory))
+    (unless powershell
+      (user-error "Windows PowerShell is unavailable"))
+    (with-temp-buffer
+      (let* ((coding-system-for-read 'utf-8)
+             (status
+              (process-file
+               powershell nil '(t t) nil "-NoProfile" "-NonInteractive" "-Command"
+               (format (concat "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+                               "$ErrorActionPreference = 'Stop'; "
+                               "$rows = @(Get-WmiObject -Class %s | Select-Object %s); "
+                               "ConvertTo-Json -InputObject $rows -Compress")
+                       class (mapconcat #'identity properties ",")))))
+        (unless (eql status 0)
+          (error "WMI query for %s failed (%s): %s" class status
+                 (string-trim (buffer-string))))
+        (goto-char (point-min))
+        (json-parse-buffer :object-type 'alist :array-type 'list :null-object nil)))))
+
+(defun fatfingererr/agent-windows-counter-count (metric)
+  "Return the number of WMI rows available for CPU, MEMORY, or NETWORK METRIC."
+  (let ((class (alist-get metric
+                          '((cpu . "Win32_PerfRawData_Counters_ProcessorInformation")
+                            (memory . "Win32_OperatingSystem")
+                            (network . "Win32_PerfRawData_Tcpip_NetworkInterface")))))
+    (unless class
+      (user-error "Expected cpu, memory, or network"))
+    (length (fatfingererr/agent-wmi-query class '("__CLASS")))))
+
+(defun fatfingererr/agent-symbol (name)
+  "Describe NAME in the current buffer without interning it or reading values.
+Report direct function bindings only.  A primitive's declared effect says
+nothing about argument evaluation, callbacks or the rest of a form."
+  (let ((s (intern-soft name)))
+    (when (or s (equal name "nil"))
+      (let* ((fn (symbol-function s))
+             (kind (cond ((null fn) nil)
+                         ((symbolp fn) 'alias)
+                         ((autoloadp fn) 'autoload)
+                         ((eq (car-safe fn) 'macro) 'macro)
+                         ((special-form-p s) 'special-form)
+                         ((subrp fn) 'primitive)
+                         (t 'function))))
+        (append (list :symbol s :bound (boundp s) :local (local-variable-p s)
+                      :function kind)
+                (cond
+                 ((eq kind 'alias) (list :target fn))
+                 ((eq kind 'autoload) (list :library (nth 1 fn)))
+                 ((and (subrp fn) (fboundp 'romacs--subr-effect))
+                  (list :primitive-effect (romacs--subr-effect fn)))
+                 ((memq kind '(function macro))
+                  (list :origin (symbol-file s 'defun)))))))))
+
+(defun fatfingererr/agent--token ()
+  "Take a short symbol token at point without invoking the Lisp reader."
+  (skip-chars-forward " \t\r\n")
+  (let ((start (point)))
+    (when (> (skip-syntax-forward "w_" (min (point-max) (+ start 65))) 0)
+      (when (<= (- (point) start) 64)
+        (buffer-substring-no-properties start (point))))))
+
+(defun fatfingererr/agent--form (start)
+  "Summarize the list at START.  Leave an unfinished end unknown."
+  (goto-char (1+ start))
+  (let ((head (and (eq (char-after start) ?\() (fatfingererr/agent--token))))
+    (list head start (condition-case nil (scan-sexps start 1) (scan-error nil))
+          (when (member head '("defun" "defmacro" "defsubst" "defvar" "defconst"
+                               "defcustom" "cl-defun" "cl-defmacro" "ert-deftest"))
+            (fatfingererr/agent--token)))))
+
+(defun fatfingererr/agent--lisp-path (pos)
+  "Describe the innermost eight enclosing forms at POS, outside in."
+  (let* ((parse-sexp-ignore-comments t)
+         (state (parse-partial-sexp (point-min) pos))
+         (kind (cond ((nth 3 state) 'string) ((nth 4 state) 'comment) (t 'code)))
+         (starts (nth 9 state)))
+    (when (and (eq kind 'code) (not (nth 5 state))
+               (memq (char-after pos) '(?\( ?\[)))
+      (setq starts (append starts (list pos))))
+    (list :in kind :depth (length starts)
+          :forms (mapcar #'fatfingererr/agent--form (last starts 8)))))
+
+(defun fatfingererr/agent--tree-path (parser pos)
+  "Describe up to eight named nodes covering POS in an existing PARSER."
+  (let ((node (treesit-node-descendant-for-range
+               (treesit-parser-root-node parser) pos (min (1+ pos) (point-max)) t))
+        path)
+    (while (and node (< (length path) 8))
+      (when (treesit-node-check node 'named)
+        (push (list (treesit-node-type node) (treesit-node-start node)
+                    (treesit-node-end node) (treesit-node-check node 'has-error))
+              path))
+      (setq node (treesit-node-parent node)))
+    (list :language (treesit-parser-language parser) :nodes path)))
+
+(defun fatfingererr/agent--syntax (pos)
+  "Use the active syntax table or existing parsers at POS."
+  (cond
+   ((buffer-narrowed-p) 'narrowed)
+   ((or (and (boundp 'emacs-lisp-mode-syntax-table)
+             (eq (syntax-table) emacs-lisp-mode-syntax-table))
+        (derived-mode-p 'lisp-data-mode 'emacs-lisp-mode 'lisp-mode
+                        'scheme-mode 'clojure-mode))
+    (fatfingererr/agent--lisp-path pos))
+   ((fboundp 'treesit-parser-list)
+    (let ((parsers (treesit-parser-list)))
+      (cond ((cdr parsers) (list :languages (mapcar #'treesit-parser-language parsers)))
+            (parsers (fatfingererr/agent--tree-path (car parsers) pos)))))))
+
+(defun fatfingererr/agent-context (buffer &optional pos)
+  "Return metadata and a syntax path for live BUFFER at POS or its point.
+BUFFER is a name or buffer object.  Positions are one-based, ends exclusive.
+Respect narrowing.  Never visit a file, create a parser or evaluate source."
+  (unless (buffer-live-p (get-buffer buffer))
+    (user-error "Expected a live buffer"))
+  (with-current-buffer buffer
+    (save-match-data
+      (save-excursion
+        (let ((at (or pos (point))))
+          (unless (and (integerp at) (<= (point-min) at (point-max)))
+            (user-error "Position outside accessible buffer"))
+          (list :buffer (buffer-name) :file buffer-file-name :mode major-mode
+                :tick (buffer-modified-tick) :modified (buffer-modified-p)
+                :at at :range (list (point-min) (point-max))
+                :syntax (fatfingererr/agent--syntax at)))))))
+
+;;; agent-context.el ends here

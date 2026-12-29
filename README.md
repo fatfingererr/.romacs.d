@@ -50,6 +50,8 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 | `defaults.el` | spell checking, auto-save and lock files off, file types, the Python shell |
 | `ui.el` | font size, moving between windows with `M-<arrow>` |
 | `agents.el` | Romacs agent harness arguments and accounts |
+| `agent-context.el` | [query-romacs](skills/query-romacs/SKILL.md) for local agent sessions, with on-demand buffer, syntax and symbol queries |
+| `agent-elisp.el` | Elisp syntax trees, scope analysis and bounded queries for definitions, references, calls and configuration links |
 | `packages.el` | third-party packages: `use-package`, installed from Git with `:vc` |
 | `wakatime.el` | WakaTime coding time; the key stays in `~/.wakatime.cfg` |
 | `snippets.el` | yasnippet, with the snippets in `snippets/` |
