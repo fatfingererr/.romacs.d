@@ -9,9 +9,29 @@ data in Elisp. Pass the result of the last form directly to the model as a
 small plist, list of rows or scalar. Re-query when the answer can change.
 </objective>
 
+<runtime_reuse>
+Query live bindings, origins and buffer-local values in the target buffer.
+Read source selectively for setup or startup questions.
+
+Group related computations in one session and one read-only evaluation per
+snapshot. Filter, join, aggregate and verify in Lisp. Return bounded answers,
+locations, counts and exceptions. For authorized changes, check the result
+in the same call when safe. Keep independent reviews independent.
+
+Reuse one AST per snapshot. Recheck paths, ticks and mutable state. Prefer
+local bindings. Use (fatfingererr/runtime-index) for trusted local reports.
+For staged work or agent handoffs load (fatfingererr/agent-skill 'manage-romacs-plan)
+once when planning. Workers need only the current brief, instance and tools.
+
+Compare like tasks, models and checks. Count all sessions, setup, requests,
+tool calls, input, cached input and output. Separate cold and repeat runs.
+Track evaluation and result bytes and time separately from reported tokens.
+</runtime_reuse>
+
 <quick_start>
-Use romacs_identity to identify the live instance. Discover romacs_eval if
-tools are deferred. Pass the instance, one focused expression and a short
+Use romacs_identity to identify the live instance. Reuse a known romacs_eval
+signature. If deferred and unknown, resolve it in the same call when possible.
+Pass the instance, one focused expression and a short
 budgetMs. Use romacs_observe only when the visible frame is relevant.
 For a known target, substitute its exact buffer name or use get-file-buffer
 with its absolute path. The selected buffer may be the agent chat.

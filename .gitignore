@@ -25,6 +25,9 @@ memo.org
 # Portable Windows tools installed locally
 /bin/
 
+# Local AI token statistics
+/.ai-usage/
+
 # Local source index
 /TAGS
 /.TAGS-*

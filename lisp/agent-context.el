@@ -33,6 +33,7 @@
   "Return local SKILL text.  Default to query-romacs."
   (let* ((name (pcase skill
                  ((or 'nil 'query-romacs) "query-romacs")
+                 ('manage-romacs-plan "manage-romacs-plan")
                  ('romacs-commands "romacs-commands")
                  (_ (user-error "Unknown Romacs skill: %s" skill))))
          (file (expand-file-name (concat "skills/" name "/SKILL.md")

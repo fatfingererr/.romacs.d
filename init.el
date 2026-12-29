@@ -36,8 +36,11 @@
     "ui"           ; font size, moving between windows
     "recovery"     ; crash checkpoint instructions
     "agents"       ; agent harness arguments and accounts
+    "ai-usage"     ; automatic Codex and Claude token ledger
     "agent-context" ; live Lisp queries for Romacs agents
     "agent-elisp"   ; source trees, bindings and references
+    "agent-runtime" ; reusable local reports and invocation counts
+    "agent-plan"    ; small, versioned handoffs between agents
     "packages"     ; third-party packages: use-package, installed from Git
     "weather"      ; wttrin weather forecasts
     "wakatime"     ; WakaTime coding time
@@ -57,6 +60,8 @@
 (let ((dir (expand-file-name "lisp" fatfingererr/config-directory)))
   (dolist (module fatfingererr/modules)
     (load (expand-file-name (concat module ".el") dir) nil t t)))
+
+(fatfingererr/ai-usage-mode 1)
 
 (defun fatfingererr/agent-title-with-harness (title harness)
   "Prefix TITLE with the name of the Codex or Claude HARNESS."
