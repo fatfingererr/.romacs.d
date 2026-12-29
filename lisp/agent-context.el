@@ -17,6 +17,9 @@
            "for the Elisp AST, scopes, references and calls. "
            "For package tasks, use the package-inspection examples in the skill "
            "before listing or searching files. Return compact Lisp values directly. "
+           "For file names and paths use directory-files and file-truename. "
+           "When reaching for rg, read (fatfingererr/agent-skill 'romacs-commands) "
+           "and call fatfingererr/agent-rg through romacs_eval. "
            "Use external scripts or "
            "intermediate files only when needed. Respect existing permissions. "
            "For Git, read skills/romacs-git/SKILL.md in this configuration "
@@ -26,13 +29,45 @@
 (with-eval-after-load 'romacs-agent-core
   (add-hook 'romacs-agent-directory-functions #'fatfingererr/agent-context-note t))
 
-(defun fatfingererr/agent-skill ()
-  "Return the query-romacs skill from this configuration, without visiting it."
-  (save-match-data
+(defun fatfingererr/agent-skill (&optional skill)
+  "Return local SKILL text.  Default to query-romacs."
+  (let* ((name (pcase skill
+                 ((or 'nil 'query-romacs) "query-romacs")
+                 ('romacs-commands "romacs-commands")
+                 (_ (user-error "Unknown Romacs skill: %s" skill))))
+         (file (expand-file-name (concat "skills/" name "/SKILL.md")
+                                 fatfingererr/config-directory)))
+    (if-let* ((buffer (get-file-buffer file)))
+        (with-current-buffer buffer
+          (buffer-substring-no-properties (point-min) (point-max)))
+      (with-temp-buffer
+        (insert-file-contents file)
+        (buffer-substring-no-properties (point-min) (point-max))))))
+
+(defun fatfingererr/agent-rg (directory pattern &optional paths globs limit)
+  "Search disk under DIRECTORY for an rg regexp PATTERN.
+A nil PATTERN lists files.  PATHS are search roots and GLOBS are rg
+include or exclude patterns.  Return :status, :source, :lines and :more.
+LIMIT bounds returned lines and defaults to 20.  Exit status 1 means
+no matches.  Use agent-source-search to include unsaved Elisp changes."
+  (let ((default-directory (file-name-as-directory (expand-file-name directory)))
+        (program (or (executable-find "rg") (user-error "Cannot find rg on exec-path")))
+        (limit (or limit 20))
+        (coding-system-for-read 'utf-8))
+    (unless (and (integerp limit) (> limit 0))
+      (user-error "LIMIT must be a positive integer"))
     (with-temp-buffer
-      (insert-file-contents
-       (expand-file-name "skills/query-romacs/SKILL.md" fatfingererr/config-directory))
-      (buffer-substring-no-properties (point-min) (point-max)))))
+      (let* ((status (apply #'process-file program nil '(t t) nil
+                            (append '("--no-config" "--color" "never")
+                                    (if pattern
+                                        (list "--no-heading" "--with-filename"
+                                              "--line-number" "-e" pattern)
+                                      '("--files"))
+                                    (mapcan (lambda (glob) (list "-g" glob)) globs)
+                                    (list "--") paths)))
+             (lines (split-string (buffer-string) "\n" t)))
+        (list :status status :source 'disk :lines (seq-take lines limit)
+              :more (> (length lines) limit))))))
 
 (defun fatfingererr/agent-git-worktree-check (directory &rest paths)
   "Return Git status and unstaged diff checks for DIRECTORY.

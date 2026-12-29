@@ -50,6 +50,7 @@
     "follow-tail"  ; keeping a buffer's windows at its end
     "memo"         ; memo.org, opened at startup
     "jump"         ; C++ Class::name jumps
+    "command-history"
     "keys")        ; every personal key, last: it binds the commands above
   "The modules in lisp/, in the order they load.")
 

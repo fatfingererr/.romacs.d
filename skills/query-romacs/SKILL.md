@@ -28,6 +28,8 @@ with-current-buffer and query those fields directly.
 </quick_start>
 
 <routing>
+- For filenames in a known directory use `(directory-files (expand-file-name "lisp" fatfingererr/config-directory) nil "module\\|key")`. For the canonical workspace path use `(file-truename fatfingererr/config-directory)`.
+- For a command you would run with rg (including `rg --files`), read `(fatfingererr/agent-skill 'romacs-commands)` through romacs_eval. Use `fatfingererr/agent-rg` for rg-specific file selection or disk searches. Use `fatfingererr/agent-source-search` for Elisp searches that should see unsaved edits.
 - For location, use agent-context. :forms gives up to eight enclosing Lisp
   forms (head start end definition-name). Check :in, :depth and nil ends.
   For meaning or impact, follow elisp_queries below. A list head alone is

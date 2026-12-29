@@ -23,6 +23,28 @@
 (setq romacs-agent-codex-arguments
       '("-c" "approval_policy=\"on-request\"" "-c" "sandbox_mode=\"workspace-write\""))
 
+(defconst fatfingererr/agent-codex-git-arguments
+  '("-c" "approval_policy=\"on-request\""
+    "-c" "default_permissions=\"romacs-git\""
+    "-c" "permissions.romacs-git.extends=\":workspace\""))
+
+(defun fatfingererr/agent-start-with-git (cwd &optional prompt title provider options)
+  "Start an agent using the configured workspace profile for Codex."
+  (interactive (romacs-agent--start-arguments (romacs-agent--project-default)))
+  (let ((session (romacs-agent-start cwd prompt title provider
+                                    (plist-put options :romacs-git-write t))))
+    (romacs-agent-show session)
+    session))
+
+(defun fatfingererr/agent-git-argv (original session resume)
+  (if (and (eq (romacs-agent-harness session) 'codex)
+           (plist-get (romacs-agent-options session) :romacs-git-write))
+      (let ((romacs-agent-codex-arguments fatfingererr/agent-codex-git-arguments))
+        (funcall original session resume))
+    (funcall original session resume)))
+
+(advice-add 'romacs-agent--argv :around #'fatfingererr/agent-git-argv)
+(global-set-key (kbd "C-x C-a n") #'fatfingererr/agent-start-with-git)
 
 ;; New Claude sessions run at effort xhigh unless their start says otherwise.
 ;; No :model here: Claude Code's own default model is used.
