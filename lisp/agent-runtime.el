@@ -21,8 +21,9 @@
 
 (defun fatfingererr/runtime-publish (name version value validate &optional previous)
   "Validate VALUE, then publish one read-only shared object per NAME.
-VERSION identifies the source snapshot. Use a project-specific symbol for
-NAME. To replace a publication, supply its PREVIOUS handle. A failed validation
+VERSION identifies the source snapshot. Keep short handles local and use
+a project-specific NAME. Never infer ownership from a short name alone.
+To replace a publication, supply its PREVIOUS handle. A failed validation
 or a stale writer leaves the last publication intact. Keep VALUE immutable."
   (unless (and (symbolp name) name (or (integerp version) (stringp version))
                (functionp validate) (funcall validate value))

@@ -8,38 +8,38 @@ Keep the work list and results in the live editor. Send only the current questio
 </objective>
 
 <quick_start>
-Create a plan once. Capture an immutable source revision or read the current buffer tick from a fixed buffer in the source function.
+Keep short names local. Use a fixed source and its current revision or buffer tick.
+Here the fixture is immutable. In real work use a verified row macro.
 
 ```elisp
-(setq demo-h
-      (fatfingererr/plan-start
-       'demo (lambda () "fixture-v1")
-       '((1 "Count values and sum them" nil
-            (lambda (x) (and (= (length x) 2) (cl-every #'integerp x))) t)
-         (2 "Double the sum" ((1 1))
-            (lambda (x) (and (= (length x) 1) (integerp (car x))))))))
-(defmacro demo-each (body) `(dolist (amount '(3 4 5)) ,body))
-(fatfingererr/plan-define demo-step demo-h demo-each)
-(fatfingererr/plan-next demo-h)
-(demo-step 1 (count t) (sum amount))
-(fatfingererr/plan-next demo-h)
-(demo-step 2 :values (* 2 12))
-(fatfingererr/plan-finish demo-h)
+(when (fboundp 'demo-each) (user-error "Choose a fresh row macro"))
+(defmacro demo-each (body) `(dolist (amt '(3 4 5)) ,body))
+(let* ((h (fatfingererr/plan-start
+           'demo (lambda () "v1")
+           '((1 "Count and sum" nil
+                (lambda (xs) (and (= (length xs) 2) (cl-every #'integerp xs))) t)
+             (2 "Double the sum" ((1 1))
+                (lambda (xs) (and (= (length xs) 1) (integerp (car xs))))))))
+       (op (fatfingererr/plan-define nil h demo-each)))
+  (list h op (fatfingererr/plan-next h)))
 ```
 </quick_start>
 
 <process>
-For repeated questions over typed rows, expose one local macro that commits
-`(fatfingererr/plan-fold EACH REDUCER...)`. EACH binds fields around its body.
-Choose only needed reducers from (sum X), (count TEST), (distinct X), (top K X)
-for the smallest key with highest sum and its sum, (groups K X) for sums in
-ascending key order. Use integer keys or strings. For scalar work commit a list
-of expressions instead. Give workers just the active signature and field names.
-Keep short independent questions together when a per-step brief costs more.
+Keep the handle with the planner. Pass the same editor instance, returned
+macro name, first brief and necessary field names. Never guess an alias.
+If the returned name is p7, use `(p7 1 (count t) (sum amt))`.
+A nil next brief ends this assignment. Resume with plan-next on the saved
+handle. Selector (1 1) supplies field 1 (zero-based) of step 1, the sum.
+With that value the next worker calls `(p7 2 :values (* 2 12))`.
 
-Choose fresh task-specific symbols once. Reuse the worker macro with a fresh handle for later runs of the same workflow. Each step holds an ID, question, selectors, pure validator and optional worker boundary. A selector (1 1) sends field 1 of result 1, counting fields from zero. State the field meaning in the question. Keep bulky data in the runtime. Use fatfingererr/runtime-publish and fatfingererr/runtime-fetch with a current source version when sharing large objects.
-
-Give each worker the same editor instance, handle, first plan-next brief and commit signature. Return the computed answer and next brief in one call. A nil next brief ends that assignment. Resume from plan-next in the next session. After an uncertain result recheck state before retrying. Discard stale plans explicitly and rebuild from the source. Do not send whole transcripts or precompute future answers.
+Keep local names short and unambiguous. Avoid shadowing fields and special
+variables. Use task-specific shared names and check source versions. Keep
+large objects in the runtime. Return only requested fields and the next brief.
+Reducers also include (distinct X), (top K X) for the smallest key with the
+highest sum and its sum, and (groups K X) for sums in key order.
+After an uncertain call check plan-next before retrying. Discard stale plans.
+Finish releases owned aliases. Get a fresh alias for each new plan.
 </process>
 
 <success_criteria>

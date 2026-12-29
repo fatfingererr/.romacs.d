@@ -1,27 +1,28 @@
 ;;; agent-context.el --- Small live queries for Romacs agents  -*- lexical-binding: t; -*-
 
 ;; The launch note is identical across projects.  No editor state goes into
-;; the system prompt.  The agent requests the skill and specific facts as needed.
+;; the system prompt. Keep scratch bindings short and local. Resolve shared
+;; names against their owner and version before reusing them.
 (defun fatfingererr/agent-context-note (_directory)
   "Advertise the local skill to harnesses that have Romacs tools."
   (when (romacs-agent--local-sockets-p)
     (list :note
           (concat
-           "For editor, code, configuration and data tasks where Romacs can help, "
-           "use the query-romacs skill. Read it once via romacs_eval with "
-           "(fatfingererr/agent-skill). The skill also covers reading GitHub "
-           "issues through Elisp and drafting replies. Prefer focused read-only Elisp. "
+           "For editor, code, config and data tasks where Romacs helps, "
+           "use query-romacs. Read it once via romacs_eval with "
+           "(fatfingererr/agent-skill), also for GitHub issues and reply drafts. "
+           "Prefer focused read-only Elisp. Use short, clear locals in tight scopes. "
+           "Check shared references against their owner and version. "
            "Use fatfingererr/agent-context for live buffers, "
            "fatfingererr/agent-symbol for runtime bindings and "
            "fatfingererr/agent-query or fatfingererr/agent-file-query "
            "for the Elisp AST, scopes, references and calls. "
-           "For package tasks, use the package-inspection examples in the skill "
-           "before listing or searching files. Return compact Lisp values directly. "
-           "For file names and paths use directory-files and file-truename. "
+           "For packages, use the skill's inspection examples before file searches "
+           "or listings. Return compact Lisp values directly. "
+           "Use directory-files and file-truename for paths. "
            "When reaching for rg, read (fatfingererr/agent-skill 'romacs-commands) "
            "and call fatfingererr/agent-rg through romacs_eval. "
-           "Use external scripts or "
-           "intermediate files only when needed. Respect existing permissions. "
+           "Use scripts or temporary files only as needed. Respect permissions. "
            "For Git, read skills/romacs-git/SKILL.md in this configuration "
            "or invoke /romacs-git in Claude Code. Run Git directly through "
            "Romacs Elisp, without a shell."))))

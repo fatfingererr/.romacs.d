@@ -4,7 +4,7 @@
 (defvar fatfingererr/plan--active (make-hash-table :test 'eq))
 (defvar fatfingererr/plan--serial 0)
 (cl-defstruct (fatfingererr/plan (:constructor fatfingererr/plan--make))
-  handle source version pending results)
+  handle source version pending results workers)
 
 (defun fatfingererr/plan--lookup (handle &optional stale-ok)
   (let ((p (gethash (car-safe handle) fatfingererr/plan--active)))
@@ -96,6 +96,9 @@ Use only small scalar fields. Large objects should stay in the runtime."
   (let ((p (fatfingererr/plan--lookup handle discard)))
     (when (and (fatfingererr/plan-pending p) (not discard))
       (user-error "Plan incomplete"))
+    (dolist (worker (fatfingererr/plan-workers p))
+      (when (eq (symbol-function (car worker)) (cdr worker))
+        (fmakunbound (car worker))))
     (remhash (car handle) fatfingererr/plan--active)
     (length (fatfingererr/plan-results p))))
 
@@ -120,6 +123,7 @@ Use only small scalar fields. Large objects should stay in the runtime."
 Return flat fields from (sum X), (count TEST), (distinct X), (top K X)
 or (groups K X). Group keys are all numbers or all strings. Rank by sum,
 breaking ties by smallest key. Groups emit sums in ascending key order."
+  ;; Short names in a row body must never capture an accumulator.
   (let (bindings body fields)
     (dolist (r reducers)
       (let* ((kind (car r)) (x (cadr r)) (v (make-symbol "value")))
@@ -137,18 +141,41 @@ breaking ties by smallest key. Groups emit sums in ascending key order."
        (,each (progn ,@(nreverse body)))
        (append ,@(nreverse fields)))))
 
+(defun fatfingererr/plan--worker (name handle each)
+  "Bind a short macro to one plan and one row macro, returning its name."
+  (let* ((p (fatfingererr/plan--lookup handle))
+         (h (copy-sequence (fatfingererr/plan-handle p)))
+         (rows (and each (indirect-function each))))
+    (unless name
+      ;; Skip even unbound names that another task has already interned.
+      (let ((i (nth 2 h)))
+        (while (intern-soft (format "p%d" i)) (cl-incf i))
+        (setq name (intern (format "p%d" i)))))
+    (when (or (boundp name) (fboundp name) (special-variable-p name))
+      (user-error "Already bound: %s" name))
+    (let ((worker
+           (cons 'macro
+                 (lambda (id &rest forms)
+                   ;; Check ownership here. Commit checks the live source.
+                   (fatfingererr/plan--lookup h t)
+                   (list 'fatfingererr/plan-commit (list 'quote (copy-sequence h)) id
+                         (if (eq (car forms) :values)
+                             (cons 'list (cdr forms))
+                           (unless (and rows (macrop each)
+                                        (eq rows (indirect-function each)))
+                             (user-error "Missing or changed row macro: %s" each))
+                           (cons 'fatfingererr/plan-fold (cons each forms))))))))
+      (fset name worker)
+      (push (cons name worker) (fatfingererr/plan-workers p))
+      name)))
+
 (defmacro fatfingererr/plan-define (name handle each)
-  "Define a short worker macro NAME for HANDLE, a variable holding a plan.
+  "Return a short worker macro for HANDLE. Use nil for a fresh short NAME.
+Keep HANDLE local. The macro captures its value once, even across agents.
 EACH binds fields for plan-fold. Use (NAME ID :values EXPR...) for scalars.
-Choose a fresh task-specific symbol. This never replaces an existing function."
+Use the returned name only in this editor and plan. Recreate after finish."
   (declare (indent 2))
-  `(progn
-     (when (fboundp ',name) (user-error "Already bound: %s" ',name))
-     (defmacro ,name (id &rest forms)
-       (list 'fatfingererr/plan-commit ',handle id
-             (if (eq (car forms) :values)
-                 (cons 'list (cdr forms))
-               (cons 'fatfingererr/plan-fold (cons ',each forms)))))))
+  `(fatfingererr/plan--worker ',name ,handle ',each))
 
 (provide 'agent-plan)
 ;;; agent-plan.el ends here
