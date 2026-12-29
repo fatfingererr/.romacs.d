@@ -66,4 +66,21 @@
 (keymap-global-set "M-g d" #'fatfingererr/goto-define)
 (keymap-global-set "M-g f" #'fatfingererr/goto-function)
 
+(defvar-local fatfingererr/markdown-edit-read-only nil)
+(put 'fatfingererr/markdown-edit-read-only 'permanent-local t)
+
+(defun fatfingererr/markdown-toggle-view ()
+  "Switch between editing Markdown and reading it in the same buffer."
+  (interactive)
+  (if (derived-mode-p 'romacs-markdown-view-mode)
+      (progn
+        (romacs-markdown-mode)
+        (setq buffer-read-only fatfingererr/markdown-edit-read-only))
+    (setq fatfingererr/markdown-edit-read-only buffer-read-only)
+    (romacs-markdown-view-mode)))
+
+(with-eval-after-load 'romacs-markdown-mode
+  (keymap-set romacs-markdown-mode-map "C-c v"
+              #'fatfingererr/markdown-toggle-view))
+
 ;;; keys.el ends here
