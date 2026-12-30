@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: domain
+# key: domain
+# --
+Use the shared Romacs runtime for ${1:the current project decision}. Read (fatfingererr/agent-skill 'domain-logic) via romacs_eval and check (fatfingererr/skill-index). Reuse a matching operation or define the missing project rule with an explicit defxxx role and purpose. Run it on current inputs, check a boundary case and report the decision, operation name and generation. Keep tool plumbing local.$0

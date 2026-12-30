@@ -1,0 +1,106 @@
+;;; agent-runtime-tree-tests.el --- Runtime tree checks -*- lexical-binding: t; -*-
+
+(require 'ert)
+(require 'agent-runtime-tree)
+
+(defmacro ffl-tree-test--with-view (&rest body)
+  (declare (indent 0))
+  `(let ((ffl--worlds (make-hash-table :test 'eq))
+         (ffl--skills (make-hash-table :test 'eq))
+         (fatfingererr/plan--active (make-hash-table :test 'eq))
+         (fatfingererr/runtime--objects (make-hash-table :test 'eq))
+         (fatfingererr/runtime-log nil))
+     (with-temp-buffer
+       (fatfingererr/runtime-tree-mode)
+       (setq ffl-tree--scope 'full)
+       (fatfingererr/runtime-tree-refresh)
+       ,@body)))
+
+(ert-deftest ffl-tree-empty-and-keys ()
+  (ffl-tree-test--with-view
+    (should buffer-read-only)
+    (should (equal '(1 2 3 4 5 6 7 others) (mapcar #'car ffl-tree--roots)))
+    (should (eq (key-binding (kbd "TAB")) 'fatfingererr/runtime-tree-toggle))
+    (call-interactively (key-binding (kbd "RET")))
+    (should-not (gethash '(1) ffl-tree--open))
+    (fatfingererr/runtime-tree-right)
+    (fatfingererr/runtime-tree-right)
+    (should (equal '(world 1) (ffl-tree--path)))
+    (fatfingererr/runtime-tree-left)
+    (should (equal '(1) (ffl-tree--path)))
+    (fatfingererr/runtime-tree-expand)
+    (should (gethash '((N a) joint 6) ffl-tree--positions))
+    (should (gethash '((N a b) joint 6) ffl-tree--positions))
+    (should-not (gethash '(symbols others) ffl-tree--positions))
+    (should (= 0 (hash-table-count ffl--skills)))
+    (fatfingererr/runtime-tree-load-skill)
+    (should (string-match-p "ready  =  (not blocked)" (buffer-string)))
+    (should (equal '(formulas 4) (ffl-tree--path)))
+    (fatfingererr/runtime-tree-refresh)
+    (should (equal '(formulas 4) (ffl-tree--path)))
+    (fatfingererr/runtime-tree-fold)
+    (should (= 8 (hash-table-count ffl-tree--positions)))
+    (should (equal '(4) (ffl-tree--path)))))
+
+(ert-deftest ffl-tree-projections-and-expiry ()
+  (ffl-tree-test--with-view
+    (let* ((r (fatfingererr/logic-demo t)) (h (plist-get r :task))
+           (path (list h 'world 1)))
+      (unwind-protect
+          (progn
+            (fatfingererr/runtime-tree-refresh)
+            (fatfingererr/runtime-tree-expand)
+            (dolist (s '("Previous generations  [1]" "ready  true  [inferred]"
+                         "ready  false  [inferred]" "Attached plans  [1]"
+                         "Evidence by task  [1]" "Observer  b / demo-review"))
+              (should (string-search s (buffer-string))))
+            (should (= (hash-table-count ffl-tree--positions)
+                       (- (count-lines (point-min) (point-max)) 4)))
+            (ffl-tree--goto path)
+            (should (equal path (ffl-tree--path)))
+            (fatfingererr/logic-close h)
+            (should-error (fatfingererr/runtime-tree-inspect) :type 'fatfingererr/logic-error)
+            (fatfingererr/runtime-tree-refresh)
+            (should (equal '(world 1) (ffl-tree--path)))
+            (should-not (string-search "demo-review" (buffer-string))))
+        (when (gethash (car h) ffl--worlds) (fatfingererr/logic-close h))))))
+
+(ert-deftest ffl-tree-observation-is-passive ()
+  (ffl-tree-test--with-view
+    (let* ((rev "r1") (calls 0)
+           (h (fatfingererr/logic-open 'logical-reasoning 'one "module" rev
+                                       (lambda () (cl-incf calls) rev)))
+           (a (fatfingererr/logic-join h 'a "observer")))
+      (fatfingererr/logic-record a "guess" 'syntax 'hypothesis 'true "input")
+      (fatfingererr/logic-plan h '((1 "test" nil consp)))
+      (fatfingererr/plan-start 'standalone (lambda () 1) '((1 "private text" nil consp)))
+      (fatfingererr/runtime-publish 'test 1 '("private payload") #'consp)
+      (setq rev "r2" calls 0)
+      (fatfingererr/runtime-tree-refresh)
+      (fatfingererr/runtime-tree-expand)
+      (let ((last-command-event ?o)) (fatfingererr/runtime-tree-jump))
+      (should (string-search "Independent plans  [1]" (buffer-string)))
+      (should (string-search "syntax  unresolved  [unverified]" (buffer-string)))
+      (should-not (string-search "private" (buffer-string)))
+      (should (zerop calls))
+      (ffl-tree--goto (list h 'world 1))
+      (should-error (fatfingererr/runtime-tree-inspect))
+      (should (= 1 calls))
+      (fatfingererr/logic-close h))))
+
+(ert-deftest ffl-tree-lazy-index ()
+  (ffl-tree-test--with-view
+    (let ((last-command-event ?o)) (fatfingererr/runtime-tree-jump))
+    (ffl-tree--goto '(symbols others))
+    (fatfingererr/runtime-tree-toggle)
+    (ffl-tree--goto '(funcs symbols others))
+    (should (equal '(funcs symbols others) (ffl-tree--path)))
+    (fatfingererr/runtime-tree-toggle)
+    (should (string-search "Function bindings" (buffer-string)))
+    (let* ((names (cl-loop for n below 161 collect (make-symbol (format "sym-%d" n))))
+           (pages (ffl-tree--pages names)))
+      (should (= 3 (length pages)))
+      (should (equal names (cl-loop for page in pages append
+                                    (mapcar #'car (funcall (nth 2 page)))))))))
+
+;;; agent-runtime-tree-tests.el ends here

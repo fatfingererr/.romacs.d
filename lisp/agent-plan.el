@@ -3,6 +3,8 @@
 (require 'cl-lib)
 (defvar fatfingererr/plan--active (make-hash-table :test 'eq))
 (defvar fatfingererr/plan--serial 0)
+(defvar fatfingererr/plan-worker-expanded-functions nil
+  "Observers called with a handle and macro name after worker expansion.")
 (cl-defstruct (fatfingererr/plan (:constructor fatfingererr/plan--make))
   handle source version pending results workers)
 
@@ -158,13 +160,16 @@ breaking ties by smallest key. Groups emit sums in ascending key order."
                  (lambda (id &rest forms)
                    ;; Check ownership here. Commit checks the live source.
                    (fatfingererr/plan--lookup h t)
-                   (list 'fatfingererr/plan-commit (list 'quote (copy-sequence h)) id
-                         (if (eq (car forms) :values)
-                             (cons 'list (cdr forms))
-                           (unless (and rows (macrop each)
-                                        (eq rows (indirect-function each)))
-                             (user-error "Missing or changed row macro: %s" each))
-                           (cons 'fatfingererr/plan-fold (cons each forms))))))))
+                   (prog1
+                       (list 'fatfingererr/plan-commit (list 'quote (copy-sequence h)) id
+                             (if (eq (car forms) :values)
+                                 (cons 'list (cdr forms))
+                               (unless (and rows (macrop each)
+                                            (eq rows (indirect-function each)))
+                                 (user-error "Missing or changed row macro: %s" each))
+                               (cons 'fatfingererr/plan-fold (cons each forms))))
+                     (run-hook-with-args 'fatfingererr/plan-worker-expanded-functions
+                                         (copy-sequence h) name))))))
       (fset name worker)
       (push (cons name worker) (fatfingererr/plan-workers p))
       name)))

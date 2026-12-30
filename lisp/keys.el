@@ -23,6 +23,7 @@
   "f f" #'fatfingererr/find-file-from-home
   "f e d" #'fatfingererr/open-init
   "f e R" #'fatfingererr/reload-init
+  "f e t" #'fatfingererr/runtime-tree
   ;; i: insert
   "i t" #'fatfingererr/timestamp
   "i r" #'fatfingererr/update-revision

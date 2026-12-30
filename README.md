@@ -52,6 +52,9 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 | `agents.el` | Romacs agent harness arguments and accounts |
 | `agent-context.el` | [query-romacs](skills/query-romacs/SKILL.md) for local agent sessions, with on-demand buffer, syntax and symbol queries |
 | `agent-elisp.el` | Elisp syntax trees, scope analysis and bounded queries for definitions, references, calls and configuration links |
+| `agent-runtime.el`, `agent-plan.el` | versioned shared reports and [selective handoffs](skills/manage-romacs-plan/SKILL.md) |
+| `agent-logic.el`, `agent-logic-view.el` | [executable skill](skills/logical-reasoning/SKILL.md), [architecture](docs/tractatus-runtime/ARCHITECTURE.md) and evidence inspector. Try `M-x fatfingererr/logic-demo` |
+| `agent-runtime-work.el`, `agent-runtime-tree.el` | [Domain logic](skills/domain-logic/SKILL.md) by [Tractatus chapter](docs/tractatus-runtime/EMACS_UI_DESIGN.md#runtime-tree). Press `M-m f e t`, then `a` to expand, `x` for domain sessions, `d` for diagnostics or `f` for the full registry |
 | `packages.el` | third-party packages: `use-package`, installed from Git with `:vc` |
 | `wakatime.el` | WakaTime coding time; the key stays in `~/.wakatime.cfg` |
 | `snippets.el` | yasnippet, with the snippets in `snippets/` |

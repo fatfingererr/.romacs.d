@@ -26,6 +26,11 @@ Here the fixture is immutable. In real work use a verified row macro.
 </quick_start>
 
 <process>
+Check (fatfingererr/runtime-index) before creating a worker. Prefer an existing
+read-only report. Pass root and the full expected handle for project-git or
+project-files. Replan on a stale source. Use runtime-publish and runtime-fetch
+with a fresh revision for other shared snapshots. Keep one-offs local.
+
 Keep the handle with the planner. Pass the same editor instance, returned
 macro name, first brief and necessary field names. Never guess an alias.
 If the returned name is p7, use `(p7 1 (count t) (sum amt))`.
@@ -40,6 +45,11 @@ Reducers also include (distinct X), (top K X) for the smallest key with the
 highest sum and its sum, and (groups K X) for sums in key order.
 After an uncertain call check plan-next before retrying. Discard stale plans.
 Finish releases owned aliases. Get a fresh alias for each new plan.
+Separate the domain rule from the worker alias. For repeated decisions read
+(fatfingererr/agent-skill 'domain-logic), check (fatfingererr/skill-index)
+and define the missing operation once. Pass its project, name and generation.
+Workers verify the generation and invoke the operation on fresh inputs.
+Expansion alone never confirms a step.
 </process>
 
 <success_criteria>

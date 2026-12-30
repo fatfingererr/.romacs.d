@@ -41,6 +41,11 @@
     "agent-elisp"   ; source trees, bindings and references
     "agent-runtime" ; reusable local reports and invocation counts
     "agent-plan"    ; small, versioned handoffs between agents
+    "agent-logic"   ; optional evidence-backed skill contracts
+    "agent-logic-view" ; task inspector and release example
+    "agent-runtime-work" ; caller attribution for AI skill operations
+    "agent-project" ; versioned Git summaries and bounded file indexes
+    "agent-runtime-tree" ; live Tractatus runtime browser
     "packages"     ; third-party packages: use-package, installed from Git
     "weather"      ; wttrin weather forecasts
     "wakatime"     ; WakaTime coding time

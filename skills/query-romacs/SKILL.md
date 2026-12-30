@@ -10,6 +10,18 @@ small plist, list of rows or scalar. Re-query when the answer can change.
 </objective>
 
 <runtime_reuse>
+For reusable rules and calculations, read (fatfingererr/agent-skill 'domain-logic)
+and check (fatfingererr/skill-index) in the project session. Use typed operations
+on actual task inputs. Keep generic plumbing and one-off reads local.
+
+Recognize a decision from the work itself. When comparing scenarios, auditing
+records, simulating policies or recommending an option from data, also read
+(fatfingererr/agent-skill 'logical-reasoning) before choosing tools. Fetch both
+skills and the index in one call when appropriate. Define the objects, checks
+and goal, open a world for the input snapshot, record measured evidence and
+read the goal picture before reporting. Apply this even when a script handles
+bulk computation. Respect read-only tasks and explicit tool restrictions.
+
 Keep let/let* locals short and clear (b buffer, n count). Avoid shadowing
 fields, outer or special variables. Use make-symbol for macro temps.
 Keep public names descriptive. Verify instance, buffer, binding and version
@@ -20,8 +32,16 @@ in the target buffer. Recheck paths and ticks. Inspect startup code selectively.
 Filter and aggregate locally. Return only requested fields, counts and errors.
 Verify authorized edits in the same call when safe. Keep reviews independent.
 
-List reports with (fatfingererr/runtime-index). For handoffs the planner reads
+Check (fatfingererr/runtime-index) before defining a helper. For an external
+worktree use (fatfingererr/runtime-run 'project-git root). For visible file
+names use (fatfingererr/runtime-run 'project-files root "docs/" 3). Pass the
+prior :handle last to require a fresh match. Return just needed :result fields.
+Keep one-offs local. Review repetitions for runtime-register. Never turn
+history into code or cache writes. For handoffs the planner reads
 (fatfingererr/agent-skill 'manage-romacs-plan) once. Send minimal worker briefs.
+Use logical-reasoning for release gates and versioned evidence as well.
+Use plan-define for scoped workers. The AI runtime tree records attributed
+declarations and uses automatically.
 
 Compare like tasks, models and checks. Count all sessions, setup, requests,
 tool calls, input, cached input and output. Separate cold and repeat runs.

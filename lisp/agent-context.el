@@ -11,6 +11,11 @@
            "For editor, code, config and data tasks where Romacs helps, "
            "use query-romacs. Read it once via romacs_eval with "
            "(fatfingererr/agent-skill), also for GitHub issues and reply drafts. "
+           "For reusable rules and decisions, read (fatfingererr/agent-skill 'domain-logic) "
+           "and check (fatfingererr/skill-index). For data-backed recommendations, "
+           "scenario comparisons and audits, also read (fatfingererr/agent-skill 'logical-reasoning). "
+           "Model the decision before analysis, run typed rules on actual inputs, "
+           "record evidence and check the resulting goals before answering. "
            "Prefer focused read-only Elisp. Use short, clear locals in tight scopes. "
            "Check shared references against their owner and version. "
            "Use fatfingererr/agent-context for live buffers, "
@@ -35,6 +40,8 @@
   (let* ((name (pcase skill
                  ((or 'nil 'query-romacs) "query-romacs")
                  ('manage-romacs-plan "manage-romacs-plan")
+                 ('logical-reasoning "logical-reasoning")
+                 ('domain-logic "domain-logic")
                  ('romacs-commands "romacs-commands")
                  (_ (user-error "Unknown Romacs skill: %s" skill))))
          (file (expand-file-name (concat "skills/" name "/SKILL.md")
