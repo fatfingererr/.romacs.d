@@ -10,7 +10,10 @@
           (concat
            "For editor, code, config and data tasks where Romacs helps, "
            "use query-romacs. Read it once via romacs_eval with "
-           "(fatfingererr/agent-skill), also for GitHub issues and reply drafts. "
+           "(fatfingererr/agent-skill). For GitHub queries and issue reply drafts, "
+           "read (fatfingererr/agent-skill 'romacs-github). "
+           "For Windows metrics, use (fatfingererr/system-metrics 'cpu) "
+           "or (fatfingererr/system-metrics 'memory) through romacs_eval. "
            "For reusable rules and decisions, read (fatfingererr/agent-skill 'domain-logic) "
            "and check (fatfingererr/skill-index). For data-backed recommendations, "
            "scenario comparisons and audits, also read (fatfingererr/agent-skill 'logical-reasoning). "
@@ -43,6 +46,7 @@
                  ('logical-reasoning "logical-reasoning")
                  ('domain-logic "domain-logic")
                  ('romacs-commands "romacs-commands")
+                 ('romacs-github "romacs-github")
                  (_ (user-error "Unknown Romacs skill: %s" skill))))
          (file (expand-file-name (concat "skills/" name "/SKILL.md")
                                  fatfingererr/config-directory)))
@@ -52,6 +56,11 @@
       (with-temp-buffer
         (insert-file-contents file)
         (buffer-substring-no-properties (point-min) (point-max))))))
+
+(autoload 'fatfingererr/github-query
+  (expand-file-name "lisp/agent-github.el" fatfingererr/config-directory))
+(autoload 'fatfingererr/github-show
+  (expand-file-name "lisp/agent-github.el" fatfingererr/config-directory) nil t)
 
 (defun fatfingererr/agent-rg (directory pattern &optional paths globs limit)
   "Search disk under DIRECTORY for an rg regexp PATTERN.

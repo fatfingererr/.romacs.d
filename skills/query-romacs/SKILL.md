@@ -234,8 +234,10 @@ namespace with `fatfingererr/agent-wmi-query`. It returns a list of alists.
 
 For a Windows system-monitor provider check, use
 `(mapcar #'fatfingererr/agent-windows-counter-count '(cpu memory network))`.
-This uses the same read-only WMI classes as Symon through Windows PowerShell.
-For current monitor readings, prefer the live *System Monitor* buffer.
+For current readings, call `(fatfingererr/system-metrics 'cpu)` or
+`(fatfingererr/system-metrics 'memory)`. Call it without an argument for
+CPU, memory, network and disks in one timestamped snapshot. The same data
+feeds the live *System Monitor* buffer.
 </windows_queries>
 
 <git_queries>

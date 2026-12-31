@@ -38,6 +38,7 @@
     "agents"       ; agent harness arguments and accounts
     "ai-usage"     ; automatic Codex and Claude token ledger
     "agent-context" ; live Lisp queries for Romacs agents
+    "system-monitor" ; Windows resource dashboard
     "agent-elisp"   ; source trees, bindings and references
     "agent-runtime" ; reusable local reports and invocation counts
     "agent-plan"    ; small, versioned handoffs between agents
@@ -109,49 +110,5 @@
   (keymap-set romacs-agent-log-mode-map "C-c r" #'romacs-agent-chat-resume)
   (keymap-set romacs-agent-log-mode-map "C-c f" #'romacs-agent-chat-fork)
   (keymap-set romacs-agent-log-mode-map "C-c C-r" #'fatfingererr/agent-chat-rename))
-
-(when (eq system-type 'windows-nt)
-  (let ((library (expand-file-name "lisp/symon.el" fatfingererr/config-directory)))
-    (when (file-readable-p library)
-      (autoload 'symon-mode library "Toggle the system monitor." t)
-      (setq symon-refresh-rate 1)
-      (add-hook 'emacs-startup-hook (lambda () (symon-mode 1))))))
-
-(defvar-local fatfingererr/system-monitor-timer nil)
-
-(defun fatfingererr/system-monitor-refresh (buffer)
-  (when (get-buffer-window buffer t)
-    (with-current-buffer buffer
-      (let ((inhibit-read-only t))
-        (save-excursion
-          (erase-buffer)
-          (insert "System Monitor\n\n")
-          (if symon-mode
-              (dolist (monitor '((symon-windows-cpu-monitor . "CPU")
-                                 (symon-windows-memory-monitor . "Memory")
-                                 (symon-windows-network-rx-monitor . "Network receive")
-                                 (symon-windows-network-tx-monitor . "Network send")))
-                (let* ((render (aref (get (car monitor) 'symon-monitor) 2))
-                       (reading (funcall render)))
-                  (insert (format "%-18s " (cdr monitor))
-                          (substring reading (1+ (string-match ":" reading)))
-                          "\n\n")))
-            (insert "System monitor is paused. Run M-x symon-mode to resume.\n")))))))
-
-(defun fatfingererr/system-monitor ()
-  "Show live CPU, memory, and network readings in a dedicated buffer."
-  (interactive)
-  (unless (bound-and-true-p symon-mode)
-    (symon-mode 1))
-  (let ((buffer (get-buffer-create "*System Monitor*")))
-    (pop-to-buffer buffer)
-    (unless (timerp fatfingererr/system-monitor-timer)
-      (special-mode)
-      (setq fatfingererr/system-monitor-timer
-            (run-with-timer 1 1 #'fatfingererr/system-monitor-refresh buffer))
-      (add-hook 'kill-buffer-hook
-                (lambda () (cancel-timer fatfingererr/system-monitor-timer))
-                nil t))
-    (fatfingererr/system-monitor-refresh buffer)))
 
 ;;; init.el ends here
