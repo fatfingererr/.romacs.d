@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Update research documents and flag decisions
+# key: rupdate
+# --
+Please update the research documents comprehensively based on the discussion and instructions above. Review the relevant documents and make the edits directly, keeping related sections consistent. Answer any questions I raised above and any follow-up questions I ask. Identify any remaining decisions that require my approval. For each one, briefly explain what needs to be decided, outline the options, and give your recommendation. If no decisions require my approval, say so.

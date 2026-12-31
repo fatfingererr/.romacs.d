@@ -17,6 +17,7 @@
 (setq fatfingererr/leader-map
  (define-keymap
   ;; a: agent
+  "a e" #'fatfingererr/agent-execute-line
   "a t" #'fatfingererr/agent-toggle-tool-activity
   ;; b: browse
   "b p" #'browse-url-at-point
@@ -90,5 +91,63 @@
 (with-eval-after-load 'romacs-agent-log
   (keymap-set romacs-agent-log-mode-map "C-m" #'romacs-agent-log-composer)
   (keymap-set romacs-agent-log-transcript-map "C-m" #'romacs-agent-log-composer))
+
+
+(defun fatfingererr/agent-execute-line ()
+  "Run the current transcript line in a new interactive terminal."
+  (interactive)
+  (unless (derived-mode-p 'romacs-agent-log-mode)
+    (user-error "Use this command in an agent transcript"))
+  (let ((line (string-trim (buffer-substring-no-properties
+                            (line-beginning-position) (line-end-position)))))
+    (when (or (string-empty-p line) (string-prefix-p "```" line))
+      (user-error "Move point to a command line"))
+    (let ((program (or (executable-find "powershell.exe")
+                       (user-error "PowerShell is unavailable"))))
+      (romacs-term-create-command-buffer
+       (generate-new-buffer-name "*agent-command*") program
+       (list "-NoLogo" "-NoProfile" "-EncodedCommand"
+             (base64-encode-string
+              (encode-coding-string line 'utf-16le) t))
+       (romacs-agent-log-links--base-dir) (max 20 (window-body-width))
+       (max 5 (window-body-height)) t))))
+
+(defun fatfingererr/openable-local-file-p (file)
+  "Return non-nil when FILE can be visited as text or an image."
+  (and (not (file-remote-p file))
+       (file-readable-p file)
+       (or (file-directory-p file)
+           (and (file-regular-p file)
+                (not (member (downcase (or (file-name-extension file) ""))
+                             '("exe" "doc" "docx" "ppt" "pptx" "xls" "xlsx")))
+                (or (image-type-from-file-name file)
+                    (with-temp-buffer
+                      (set-buffer-multibyte nil)
+                      (insert-file-contents-literally file nil 0 8192)
+                      (goto-char (point-min))
+                      (not (search-forward (string 0) nil t))))))))
+
+(defun fatfingererr/open-target ()
+  "Visit an accessible local file at point, or open the target externally."
+  (interactive)
+  (require 'ffap)
+  (let* ((link (cond ((derived-mode-p 'romacs-agent-log-mode)
+                      (romacs-agent-log-links--target-at (point)))
+                     ((derived-mode-p 'romacs-markdown-mode)
+                      (romacs-markdown-link-at (point)))))
+         (target (or (nth 3 link)
+                     (and (derived-mode-p 'dired-mode)
+                          (dired-get-filename nil t))
+                     (ffap-guesser)))
+         (file (when (and (stringp target) (not (ffap-url-p target)))
+                 (expand-file-name
+                  target (if (derived-mode-p 'romacs-agent-log-mode)
+                             (romacs-agent-log-links--base-dir)
+                           default-directory)))))
+    (if (and file (fatfingererr/openable-local-file-p file))
+        (find-file file)
+      (call-interactively #'fatfingererr/open-target-externally))))
+
+(keymap-global-set "M-o" #'fatfingererr/open-target)
 
 ;;; keys.el ends here
