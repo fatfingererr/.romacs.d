@@ -93,24 +93,58 @@
   (keymap-set romacs-agent-log-transcript-map "C-m" #'romacs-agent-log-composer))
 
 
+(defun fatfingererr/agent-command-finish ()
+  "Make the finished agent terminal read-only and let q close its window."
+  (read-only-mode 1)
+  (use-local-map (copy-keymap (current-local-map)))
+  (local-set-key (kbd "q") #'quit-window))
+
 (defun fatfingererr/agent-execute-line ()
   "Run the current transcript line in a new interactive terminal."
   (interactive)
   (unless (derived-mode-p 'romacs-agent-log-mode)
     (user-error "Use this command in an agent transcript"))
-  (let ((line (string-trim (buffer-substring-no-properties
-                            (line-beginning-position) (line-end-position)))))
-    (when (or (string-empty-p line) (string-prefix-p "```" line))
+  (let* ((block (romacs-agent-log--code-at (point)))
+         (bol (line-beginning-position))
+         (eol (line-end-position))
+         (range (when block
+                  (seq-find (lambda (r) (<= bol (car r) eol))
+                            (plist-get block :lines))))
+         (language (downcase (or (plist-get block :language) "")))
+         (line (string-trim (buffer-substring-no-properties
+                             (if range (car range) bol)
+                             (if range (cdr range) eol))))
+         (tick (string 96)))
+    (when (or (string-empty-p line)
+              (and block (not range))
+              (and (not block) (string-prefix-p (make-string 3 96) line)))
       (user-error "Move point to a command line"))
-    (let ((program (or (executable-find "powershell.exe")
-                       (user-error "PowerShell is unavailable"))))
-      (romacs-term-create-command-buffer
-       (generate-new-buffer-name "*agent-command*") program
-       (list "-NoLogo" "-NoProfile" "-EncodedCommand"
-             (base64-encode-string
-              (encode-coding-string line 'utf-16le) t))
-       (romacs-agent-log-links--base-dir) (max 20 (window-body-width))
-       (max 5 (window-body-height)) t))))
+    (when (and (not block) (> (length line) 2)
+               (string-prefix-p tick line) (string-suffix-p tick line))
+      (setq line (string-trim (substring line 1 -1))))
+    (when (string-empty-p line)
+      (user-error "Move point to a command line"))
+    (let* ((bash (member language '("bash" "sh" "shell")))
+           (git-bash (when-let* ((pf (getenv "ProgramFiles")))
+                       (expand-file-name "Git/bin/bash.exe" pf)))
+           (program (if bash
+                        (or (and git-bash (file-executable-p git-bash) git-bash)
+                            (executable-find "bash")
+                            (user-error "Bash is unavailable"))
+                      (or (executable-find "powershell.exe")
+                          (user-error "PowerShell is unavailable"))))
+           (args (if bash
+                     (list "-c" line)
+                   (list "-NoLogo" "-NoProfile" "-EncodedCommand"
+                         (base64-encode-string
+                          (encode-coding-string line 'utf-16le) t)))))
+      (with-current-buffer
+          (romacs-term-create-command-buffer
+           "*agent-command*" program args (romacs-agent-log-links--base-dir)
+           (max 20 (window-body-width)) (max 5 (window-body-height)) t)
+        (if romacs-term--exit-notified
+            (fatfingererr/agent-command-finish)
+          (add-hook 'romacs-term-exit-hook #'fatfingererr/agent-command-finish nil t))))))
 
 (defun fatfingererr/openable-local-file-p (file)
   "Return non-nil when FILE can be visited as text or an image."
