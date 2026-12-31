@@ -128,6 +128,88 @@
                 (romacs-agent-approvals session))))
    romacs-agent--sessions))
 
+(defconst fatfingererr/agent-protocol-noise
+  "· \\(?:item/\\|guardianWarning\\_>\\)")
+
+(defvar fatfingererr/agent-rendering-tool-output nil)
+
+(defun fatfingererr/agent-hide-transcript-region (start end)
+  "Hide the rendered transcript region START to END."
+  (let ((overlay (make-overlay start end nil t nil)))
+    (overlay-put overlay 'fatfingererr/agent-hidden-row t)
+    (overlay-put overlay 'evaporate t)
+    (overlay-put overlay 'invisible 'fatfingererr/agent-hidden-row)))
+
+(defun fatfingererr/agent-transcript-noise-p (text)
+  "Return non-nil when rendered TEXT is a tool or protocol notification."
+  (let ((kind (text-property-not-all 0 (length text)
+                                     'romacs-agent-log-entry nil text))
+        (full (and (> (length text) 0) (get-text-property 0 'romacs-agent-log-full text))))
+    (or (and kind (eq (get-text-property kind 'romacs-agent-log-entry text) 'tool))
+        (and kind (eq (get-text-property kind 'romacs-agent-log-entry text) 'note)
+             (string-match-p fatfingererr/agent-protocol-noise text))
+        (and (null kind) (consp full) (stringp (cdr full))))))
+
+(defun fatfingererr/agent-filter-transcript-insertion (insert text &optional block)
+  "Hide tool and protocol noise at the transcript insertion point."
+  (let ((start (and (or fatfingererr/agent-rendering-tool-output
+                        (fatfingererr/agent-transcript-noise-p text))
+                    (if block (marker-position (romacs-agent-log-call-under block))
+                      (and romacs-agent-log--end (+ romacs-agent-log--end 0))))))
+    (prog1 (funcall insert text block)
+      (when (and start (> (length text) 0))
+        (save-restriction
+          (widen)
+          (fatfingererr/agent-hide-transcript-region start (+ start (length text))))))))
+
+(defun fatfingererr/agent-filter-live-tool-output (render &rest args)
+  "Hide the streamed preview while RENDER draws it."
+  (let ((fatfingererr/agent-rendering-tool-output t))
+    (apply render args)))
+
+(defvar-local fatfingererr/agent-hide-tool-activity nil
+  "Whether this chat hides tool activity and protocol notices.")
+
+(defun fatfingererr/agent-toggle-tool-activity ()
+  "Toggle tool activity and protocol notices in the current agent chat."
+  (interactive)
+  (unless (derived-mode-p 'romacs-agent-log-mode)
+    (user-error "Open an Agent Chat to toggle tool activity"))
+  (setq fatfingererr/agent-hide-tool-activity
+        (not fatfingererr/agent-hide-tool-activity))
+  (if fatfingererr/agent-hide-tool-activity
+      (add-to-invisibility-spec 'fatfingererr/agent-hidden-row)
+    (remove-from-invisibility-spec 'fatfingererr/agent-hidden-row))
+  (message "Agent Chat tool activity %s"
+           (if fatfingererr/agent-hide-tool-activity "hidden" "shown")))
+
+(defun fatfingererr/agent-enable-chat-row-filter ()
+  "Hide transcript noise in this chat, including rows rendered earlier."
+  (when (fboundp 'fatfingererr/agent-hide-chat-rows)
+    (remove-hook 'after-change-functions #'fatfingererr/agent-hide-chat-rows t))
+  ;; A spec of t would hide every overlay category, even when toggled off.
+  (when (eq buffer-invisibility-spec t)
+    (add-to-invisibility-spec 'fatfingererr/agent-hidden-row))
+  (unless fatfingererr/agent-hide-tool-activity
+    (remove-from-invisibility-spec 'fatfingererr/agent-hidden-row))
+  (save-restriction
+    (widen)
+    (remove-overlays (point-min) (point-max) 'fatfingererr/agent-hidden-row t)
+    (save-excursion
+      (goto-char (point-min))
+      (let ((end (if romacs-agent-log--end (+ romacs-agent-log--end 0) (point-min))))
+        (while (< (point) end)
+          (let ((start (point)))
+            (forward-line 1)
+            (when (fatfingererr/agent-transcript-noise-p (buffer-substring start (min (point) end)))
+              (fatfingererr/agent-hide-transcript-region start (min (point) end)))))))))
+
+(add-hook 'romacs-agent-log-mode-hook #'fatfingererr/agent-enable-chat-row-filter)
+
+(with-eval-after-load 'romacs-agent-log
+  (advice-add 'romacs-agent-log--put :around #'fatfingererr/agent-filter-transcript-insertion)
+  (advice-add 'romacs-agent-log--live :around #'fatfingererr/agent-filter-live-tool-output))
+
 (with-eval-after-load 'romacs-agent-log
   (dolist (buffer (buffer-list))
     (with-current-buffer buffer

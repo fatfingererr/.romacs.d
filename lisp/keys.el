@@ -3,7 +3,7 @@
 ;; M-m is the leader, as Spacemacs's Emacs-style leader (`back-to-indentation'
 ;; it replaces is also M-x away).  Groups keep the old M-n mnemonics:
 ;;
-;;   b browse   f file   i insert   j jump   w window and view   x misc
+;;   a agent   b browse   f file   i insert   j jump   w window and view   x misc
 ;;
 ;; M-n itself is "next" in Romacs's agent chats and prompts, so it would not
 ;; reach these keys there.  Groups still waiting for their packages: h help
@@ -16,6 +16,8 @@
 ;; the old map on a reload (M-m f e R), so a key added here would not appear.
 (setq fatfingererr/leader-map
  (define-keymap
+  ;; a: agent
+  "a t" #'fatfingererr/agent-toggle-tool-activity
   ;; b: browse
   "b p" #'browse-url-at-point
   "b o" #'fatfingererr/open-google
@@ -83,5 +85,10 @@
 (with-eval-after-load 'romacs-markdown-mode
   (keymap-set romacs-markdown-mode-map "C-c v"
               #'fatfingererr/markdown-toggle-view))
+
+;; Transcript text has its own keymap. The composer keeps its send key.
+(with-eval-after-load 'romacs-agent-log
+  (keymap-set romacs-agent-log-mode-map "C-m" #'romacs-agent-log-composer)
+  (keymap-set romacs-agent-log-transcript-map "C-m" #'romacs-agent-log-composer))
 
 ;;; keys.el ends here
