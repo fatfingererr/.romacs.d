@@ -55,6 +55,7 @@
     "editing"      ; timestamps, revision lines, alignment
     "emoticon"     ; emoticons by name and number
     "files"        ; finding files from home, opening Google
+    "telegram"     ; RTG in a Romacs terminal
     "window"       ; splitting and selecting the new window
     "follow-tail"  ; keeping a buffer's windows at its end
     "memo"         ; memo.org, opened at startup
