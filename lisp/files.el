@@ -25,4 +25,31 @@ Existing values initialized with `defvar' persist across reloads."
   (interactive)
   (browse-url "https://www.google.com"))
 
+(defun my/copy-fenced ()
+  "Copy the backtick-fenced block at point to the kill ring.
+Use M-m f e c or M-x my/copy-fenced with point on either fence
+or in the body.  Preserve indentation and newlines in the body.
+Accept an optional language on the opening fence.  Signal a user
+error if point is outside a complete block."
+  (interactive)
+  (let ((pos (point)) body)
+    (save-excursion
+      (save-restriction
+        (widen)
+        (goto-char (point-min))
+        (while (and (not body)
+                    (re-search-forward "^ *\\(```+\\)[^`\n]*$" nil t)
+                    (<= (line-beginning-position) pos))
+          (let* ((open (line-beginning-position))
+                 (size (length (match-string 1)))
+                 (close (format "^ *`\\{%d,\\}[ \t]*$" size))
+                 (beg (line-beginning-position 2)))
+            (when (re-search-forward close nil t)
+              (when (<= open pos (point))
+                (setq body (buffer-substring-no-properties
+                            beg (line-beginning-position)))))))))
+    (unless body (user-error "Point is outside a complete backtick fence"))
+    (kill-new body)
+    (message "Copied fenced block")))
+
 ;;; files.el ends here

@@ -25,6 +25,7 @@
   ;; f: file (Spacemacs SPC f f, and SPC f e R to reload the config)
   "f f" #'my/find-home-file
   "f e d" #'my/open-init
+  "f e c" #'my/copy-fenced
   "f e R" #'my/reload-init
   "f e t" #'my/runtime-tree
   ;; i: insert
@@ -57,6 +58,16 @@
   "x a ;" #'my/align-semicolon
   "x a ," #'my/align-comma))
 (keymap-global-set "M-m" my/leader-map)
+(keymap-global-set "C-c <left>"
+                   (lambda ()
+                     "Restore the previous window and buffer layout in this frame."
+                     (interactive)
+                     (my/layout-move 'my/layout-back 'my/layout-forward)))
+(keymap-global-set "C-c <right>"
+                   (lambda ()
+                     "Restore the next window and buffer layout in this frame."
+                     (interactive)
+                     (my/layout-move 'my/layout-forward 'my/layout-back)))
 
 ;; Habits kept from Spacemacs, over Emacs's own keys.
 (keymap-global-set "C-b" #'fixup-whitespace)   ; was `backward-char'

@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Save Romacs commands to memo.org
+# key: notekey
+# --
+Please document the Romacs commands discussed above in my existing .romacs.d/memo.org. For each command, record its exact keybinding and M-x name when available, what it does, and any relevant usage steps or prerequisites. Use the current configuration to verify command names and keybindings when needed. Follow the file's Org formatting and language, update a matching entry if one exists, and preserve unrelated notes. Save the file directly and tell me where you added or updated the entries.
