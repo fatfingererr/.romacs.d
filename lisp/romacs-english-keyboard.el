@@ -8,6 +8,8 @@
 (defvar romacs-english-keyboard--commands nil)
 (defvar romacs-english-keyboard--depth nil)
 (defvar romacs-english-keyboard--confirming nil)
+(defvar romacs-english-keyboard--prefix nil)
+(defvar romacs--key-read-functions)
 
 (defun romacs-english-keyboard--marker ()
   (expand-file-name "prompt-active" romacs-english-keyboard--directory))
@@ -16,7 +18,8 @@
   (with-temp-file (romacs-english-keyboard--marker)))
 
 (defun romacs-english-keyboard--release ()
-  (unless (or romacs-english-keyboard--depth romacs-english-keyboard--confirming)
+  (unless (or romacs-english-keyboard--depth romacs-english-keyboard--confirming
+              romacs-english-keyboard--prefix)
     (let ((marker (romacs-english-keyboard--marker)))
       (when (file-exists-p marker)
         (delete-file marker)))))
@@ -25,6 +28,7 @@
   (when (and (null romacs-english-keyboard--depth)
              (memq this-command romacs-english-keyboard--commands))
     (setq romacs-english-keyboard--depth (minibuffer-depth))
+    (setq romacs-english-keyboard--prefix nil)
     (romacs-english-keyboard--retain)))
 
 (defun romacs-english-keyboard--exit ()
@@ -39,14 +43,39 @@
         (apply original args))
     (romacs-english-keyboard--release)))
 
+(defun romacs-english-keyboard--read-key (event)
+  (when romacs--reading-command-keys
+    (let* ((prefix (and (vectorp romacs-english-keyboard--prefix)
+                        romacs-english-keyboard--prefix))
+           (keys (vconcat prefix (vector event)))
+           (binding (key-binding keys)))
+      (cond
+       ((keymapp binding)
+        (setq romacs-english-keyboard--prefix keys)
+        (unless prefix
+          (romacs-english-keyboard--retain)))
+       (prefix
+        ;; Transfer the hold to the selected minibuffer when it opens.
+        (setq romacs-english-keyboard--prefix
+              (and (memq binding romacs-english-keyboard--commands) t))
+        (romacs-english-keyboard--release))))))
+
+(defun romacs-english-keyboard--finish-command ()
+  (when romacs-english-keyboard--prefix
+    (setq romacs-english-keyboard--prefix nil)
+    (romacs-english-keyboard--release)))
+
 (defun romacs-english-keyboard--cleanup ()
   (remove-hook 'minibuffer-setup-hook #'romacs-english-keyboard--enter)
   (remove-hook 'minibuffer-exit-hook #'romacs-english-keyboard--exit)
+  (remove-hook 'romacs--key-read-functions #'romacs-english-keyboard--read-key)
+  (remove-hook 'post-command-hook #'romacs-english-keyboard--finish-command)
   (remove-hook 'kill-emacs-hook #'romacs-english-keyboard--cleanup)
   (dolist (command '(y-or-n-p yes-or-no-p))
     (advice-remove command #'romacs-english-keyboard--confirm))
   (when romacs-english-keyboard--directory
-    (setq romacs-english-keyboard--depth nil)
+    (setq romacs-english-keyboard--depth nil
+          romacs-english-keyboard--prefix nil)
     (romacs-english-keyboard--release)
     (delete-directory romacs-english-keyboard--directory)
     (setq romacs-english-keyboard--directory nil)))
@@ -54,7 +83,7 @@
 ;;;###autoload
 (defun romacs-english-keyboard-start ()
   "Use US English for shortcuts in the current Windows Romacs process.
-Retain English for M-x, M-:, C-x b and standard confirmation prompts."
+Retain English while reading prefix keys and in selected prompts."
   (interactive)
   (unless (eq system-type 'windows-nt)
     (user-error "This keyboard helper requires Windows"))
@@ -80,6 +109,9 @@ Retain English for M-x, M-:, C-x b and standard confirmation prompts."
                                   (list (kbd "M-x") (kbd "M-:") (kbd "C-x b")))))
           (add-hook 'minibuffer-setup-hook #'romacs-english-keyboard--enter)
           (add-hook 'minibuffer-exit-hook #'romacs-english-keyboard--exit)
+          (when (boundp 'romacs--key-read-functions)
+            (add-hook 'romacs--key-read-functions #'romacs-english-keyboard--read-key)
+            (add-hook 'post-command-hook #'romacs-english-keyboard--finish-command))
           (add-hook 'kill-emacs-hook #'romacs-english-keyboard--cleanup)
           (dolist (command '(y-or-n-p yes-or-no-p))
             (advice-add command :around #'romacs-english-keyboard--confirm))
