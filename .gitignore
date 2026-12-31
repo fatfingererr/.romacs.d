@@ -30,4 +30,5 @@ memo.org
 
 # Local source index
 /TAGS
+/cache/clangd/
 /.TAGS-*

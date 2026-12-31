@@ -1,21 +1,32 @@
 ;;; jump.el --- Source navigation  -*- lexical-binding: t; -*-
 
 (require 'seq)
+(require 'xref)
 
 (defun my/rebuild-tags ()
-  "Recursively index source files in the Romacs repository with etags.
-Include tracked and unignored new files, and write TAGS at the root."
+  "Generate TAGS at the root of the current Git worktree and return its path.
+Start in the visited file's directory, the current Dired directory,
+or the buffer's working directory, including for agent buffers.
+Index tracked and unignored new source files."
   (interactive)
-  (let* ((default-directory my/config-directory)
+  (let* ((dir (cond ((derived-mode-p 'dired-mode) (dired-current-directory))
+                    (buffer-file-name (file-name-directory buffer-file-name))
+                    (t default-directory)))
+         (root (my/tags-git dir "rev-parse" "--show-toplevel"))
+         (default-directory
+          (if root
+              (file-name-as-directory
+               (expand-file-name (string-trim-right root "[\r\n]+") dir))
+            (user-error "Not in a Git worktree: %s" dir)))
          (etags (or (executable-find "etags")
                     (user-error "Cannot find etags on exec-path")))
          (files
           (with-temp-buffer
-            (unless (eq 0 (call-process "git" nil t nil "ls-files" "-z"
+            (unless (eq 0 (process-file "git" nil '(t t) nil "ls-files" "-z"
                                         "--cached" "--others" "--exclude-standard"
                                         "--" "*.el" "*.c" "*.h" "*.cc" "*.cpp"
                                         "*.cxx" "*.hh" "*.hpp" "*.hxx" "*.py" "*.rs"))
-              (user-error "Cannot list Romacs source files: %s" (buffer-string)))
+              (user-error "Cannot list Git source files: %s" (buffer-string)))
             (seq-filter
              (lambda (file)
                (and (file-regular-p file) (not (file-symlink-p file))))
@@ -181,13 +192,114 @@ Include tracked and unignored new files, and write TAGS at the root."
                  my/tags-pending))
       root)))
 
+(defconst my/tags-source-regexp
+  (rx "." (or "el" "c" "h" "cc" "cpp" "cxx" "hh" "hpp" "hxx"
+              "py" "rs" "js" "ts" "java" "go" "rb" "php" "sh") eos)
+  "File suffixes indexed by the automatic worktree TAGS builder.")
+
+(defun my/clangd-build (root)
+  "Return the local CMake build directory used to index worktree ROOT."
+  (let ((path (directory-file-name
+               (subst-char-in-string ?\\ ?/ (file-truename root)))))
+    (expand-file-name (secure-hash 'sha256 (if (eq system-type 'windows-nt)
+                                             (downcase path)
+                                           path))
+                      (expand-file-name "cache/clangd/" my/config-directory))))
+
+(defun my/clangd-contact (&optional _interactive project)
+  "Return the C/C++ server command for Eglot's PROJECT.
+Use the resolved clangd executable and the project's compilation database
+when available.  Fall back to ccls if clangd is unavailable."
+  (let* ((project (or project (project-current)))
+         (root (if project (project-root project) default-directory))
+         (clangd (executable-find "clangd"))
+         (database (my/clangd-build root))
+         (previous (expand-file-name "build/clangd" root)))
+    (cond
+     ((not clangd) (list "ccls"))
+     ((file-readable-p (expand-file-name "compile_commands.json" database))
+      (list clangd "--background-index-priority=normal"
+            (concat "--compile-commands-dir=" database)))
+     ((file-readable-p (expand-file-name "compile_commands.json" previous))
+      (list clangd (concat "--compile-commands-dir=" previous)))
+     (t (list clangd)))))
+
+(defun my/clangd-cmake (root build)
+  "Return the CMake command to configure ROOT in BUILD, or nil without tools.
+On Windows, use the local Visual Studio Build Tools environment if needed."
+  (when-let ((cmake (executable-find "cmake")))
+    (let* ((args (list "-S" root "-B" build "-G" "Ninja"
+                       "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"))
+           (base (and (eq system-type 'windows-nt)
+                      (getenv "ProgramFiles(x86)")))
+           (vs (and base (expand-file-name "Microsoft Visual Studio/2022/BuildTools/" base)))
+           (vcvars (and vs (expand-file-name "VC/Auxiliary/Build/vcvars64.bat" vs)))
+           (ninja (and vs (expand-file-name
+                           "Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe" vs))))
+      (cond
+       ((and vcvars (file-readable-p vcvars) (file-readable-p ninja))
+        (list "cmd.exe" "/d" "/s" "/c"
+              (concat "\"call \"" (convert-standard-filename vcvars) "\" && "
+                      (mapconcat (lambda (arg) (concat "\"" arg "\""))
+                                 (append (cons cmake args)
+                                         (list "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY"
+                                               (concat "-DCMAKE_MAKE_PROGRAM=" ninja)))
+                                 " ")
+                      "\"")))
+       ((executable-find "ninja") (cons cmake args))))))
+
+(defun my/start-source-lsp (root)
+  "Start Eglot for the current source file under ROOT without prompting.
+For CMake C/C++ projects, generate a compilation database in
+the local Romacs cache when CMake and Ninja are available."
+  (require 'eglot)
+  (unless (eglot-managed-p)
+    (let* ((cpp (derived-mode-p 'c-mode 'c++-mode 'c-ts-mode 'c++-ts-mode))
+           (build (my/clangd-build root))
+           (log (format " *clangd CMake %s*" root))
+           (configure (and cpp (executable-find "clangd")
+                           (file-readable-p (expand-file-name "CMakeLists.txt" root))
+                           (not (file-readable-p (expand-file-name "compile_commands.json" root)))
+                           (not (file-readable-p (expand-file-name "build/clangd/compile_commands.json" root)))
+                           (not (file-readable-p (expand-file-name "compile_commands.json" build)))
+                           (my/clangd-cmake root build))))
+      (if configure
+          (unless (get-buffer-process log)
+            (let ((default-directory root)
+                  (w32-quote-process-args
+                   (unless (equal (car configure) "cmd.exe") t))
+                  (source (current-buffer)))
+              (make-process
+               :name "clangd CMake" :buffer (get-buffer-create log) :noquery t
+               :command configure
+               :sentinel
+               (lambda (process _event)
+                 (when (memq (process-status process) '(exit signal))
+                   (unless (zerop (process-exit-status process))
+                     (message "clangd CMake configure failed; see %s" log))
+                   (when (buffer-live-p source)
+                     (with-current-buffer source (eglot-ensure))))))))
+        (when (or (not cpp) (executable-find "clangd") (executable-find "ccls"))
+          (eglot-ensure))))))
+
 (defun my/tags-attach ()
   "Queue a Git TAGS check and select the worktree table in this buffer."
   (when-let* ((root (my/tags-queue default-directory)))
-    (setq-local tags-table-list
-                (cons (expand-file-name "TAGS" (my/tags-cache root))
-                      (remove (expand-file-name "TAGS" (my/tags-cache root))
-                              tags-table-list)))))
+    (let* ((cached (expand-file-name "TAGS" (my/tags-cache root)))
+           (manual (expand-file-name "TAGS" root)))
+      (setq-local tags-file-name nil)
+      (setq-local tags-table-list
+                  (if (file-readable-p manual) (list manual cached) (list cached)))
+      (when (and buffer-file-name (derived-mode-p 'prog-mode)
+                 (string-match-p my/tags-source-regexp buffer-file-name))
+        ;; Eglot prepends its backend once it manages this buffer.
+        (unless (or (bound-and-true-p xref-etags-mode)
+                    (and (fboundp 'eglot-managed-p) (eglot-managed-p)))
+          (xref-etags-mode 1))
+        (unless (derived-mode-p 'emacs-lisp-mode)
+          (condition-case err
+              (my/start-source-lsp root)
+            (error (message "Eglot startup: %s" (error-message-string err)))))))))
 
 (defun my/tags-agent (cwd &rest _)
   "Queue a Git TAGS check when starting an agent in CWD."
@@ -198,13 +310,25 @@ Include tracked and unignored new files, and write TAGS at the root."
   (my/tags-queue (projectile-project-root)))
 
 (require 'etags)
-(add-to-list 'revert-without-query
-             (concat "\\\`" (regexp-quote
-                           (file-name-as-directory
-                            (expand-file-name "cache/etags" my/config-directory)))
-                     "[[:xdigit:]]+/TAGS\\'"))
+;; Keep existing tables and reread rebuilt indexes without prompting.
+(setq tags-add-tables t
+      tags-revert-without-query t)
 (add-hook 'find-file-hook #'my/tags-attach)
 (add-hook 'dired-after-readin-hook #'my/tags-attach)
+
+(cl-defmethod xref-backend-definitions :around ((backend (eql eglot)) identifier)
+  "Look up IDENTIFIER through BACKEND, then search readable project TAGS on a miss."
+  (or (cl-call-next-method)
+      (let ((tags-table-list (seq-filter #'file-readable-p tags-table-list)))
+        (when tags-table-list
+          (when-let ((name (if (symbolp identifier)
+                              (symbol-name identifier)
+                            (substring-no-properties identifier))))
+            (xref-backend-definitions 'etags name))))))
+
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '((c-mode c++-mode c-ts-mode c++-ts-mode) . my/clangd-contact)))
 (with-eval-after-load 'projectile
   (add-hook 'projectile-after-switch-project-hook #'my/tags-projectile))
 (advice-add 'romacs-agent-start :before #'my/tags-agent)

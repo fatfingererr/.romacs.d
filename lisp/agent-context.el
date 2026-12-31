@@ -31,7 +31,8 @@
            "When reaching for rg, read (my/agent-skill 'romacs-commands) "
            "and call my/agent-rg through romacs_eval. "
            "Use scripts or temporary files only as needed. Respect permissions. "
-           "For Git, read skills/romacs-git/SKILL.md in this configuration "
+           "For navigation and toolchain diagnosis, use the query-romacs source navigation examples. "
+           "For Git, read (my/agent-skill 'romacs-git) "
            "or invoke /romacs-git in Claude Code. Run Git directly through "
            "Romacs Elisp, without a shell."))))
 
@@ -46,6 +47,7 @@
                  ('logical-reasoning "logical-reasoning")
                  ('domain-logic "domain-logic")
                  ('romacs-commands "romacs-commands")
+                 ('romacs-git "romacs-git")
                  ('romacs-github "romacs-github")
                  (_ (user-error "Unknown Romacs skill: %s" skill))))
          (file (expand-file-name (concat "skills/" name "/SKILL.md")

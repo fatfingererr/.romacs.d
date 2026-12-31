@@ -119,6 +119,41 @@ with-current-buffer and query those fields directly.
 
 </routing>
 
+<source_navigation>
+For a report that M-. cannot find a definition, resolve the visiting source
+buffer first. Inspect the actual point and backend before checking indexes.
+
+```elisp
+(when-let* ((b (get-file-buffer (expand-file-name "src/main.cpp" root))))
+  (with-current-buffer b
+    (list :context (my/agent-context b)
+          :key (key-binding (kbd "M-."))
+          :backends xref-backend-functions
+          :tables (and (boundp 'tags-table-list) tags-table-list)
+          :managed (and (fboundp 'eglot-managed-p) (eglot-managed-p)))))
+```
+
+Compare a call and definition with `my/agent-search` on the two explicit
+source paths so unsaved changes are included. For a known TAGS file, scan
+it with `re-search-forward` under `save-excursion` in its visiting buffer,
+or use `insert-file-contents-literally` in a temporary buffer and label the
+result as disk. For backend implementation, resolve libraries with
+`locate-library` and inspect calls or definitions with `my/agent-file-query`.
+For a reload or binding question, verify the live `key-binding` and use
+`my/agent-file-query` with the `references` view on the keymap source.
+
+To diagnose clangd, first query `(mapcar #'executable-find '("clangd" "cmake" "ninja"))`
+and use `file-readable-p` on the project's known compile database paths.
+On Windows, Ninja being absent from `exec-path` does not rule out the Visual
+Studio bundled copy. Use `my/clangd-cmake` to inspect the command selected by
+the navigation module without starting a build:
+`(my/clangd-cmake root (expand-file-name "build/clangd" root))`.
+For an authorized external check, pass the executable and separate arguments
+to `my/project-check`. Read :status and :summary before claiming success.
+Use romacs-git for repository and whitespace checks. If live eval is blocked,
+report it and label any permitted disk observations as disk.
+</source_navigation>
+
 <package_inspection>
 For a request to find or install an ELPA or MELPA package, start with live
 archive settings, socket support and library resolution. For example:
@@ -241,8 +276,9 @@ feeds the live *System Monitor* buffer.
 </windows_queries>
 
 <git_queries>
-For Git operations, use the `romacs-git` skill. Read `../romacs-git/SKILL.md`
-relative to this file or invoke `/romacs-git` in Claude Code. Run Git directly
+For Git operations, read `(my/agent-skill 'romacs-git)`. If live eval is
+blocked, read `../romacs-git/SKILL.md` relative to this file for guidance.
+Run Git directly
 through Romacs Elisp, including when reviewing, staging, committing, or pushing.
 </git_queries>
 
