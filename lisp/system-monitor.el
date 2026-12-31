@@ -161,6 +161,3 @@ Memory and disk sizes are bytes, network rates and capacities are bytes/sec."
     (display-buffer buffer '(display-buffer-at-bottom (window-height . 0.4)))
     (my/sysmon-render)
     (my/sysmon-tick)))
-
-(when (eq system-type 'windows-nt)
-  (add-hook 'emacs-startup-hook #'my/system-monitor t))

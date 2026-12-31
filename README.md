@@ -78,6 +78,14 @@ load line.
 | `memo.el` | opening `memo.org` at startup |
 | `keys.el` | every personal key: the `M-m` leader and kept Spacemacs keys |
 
+## Startup layout
+
+Romacs opens two columns sized to the frame. The top quarter of the left
+column holds System Monitor and Limits side by side. The rest of the left
+column splits evenly between `*scratch*` and the agent board. The right
+column splits evenly between the Taiwan forecast and `memo.org`. Startup
+selects the memo.
+
 ## Elisp naming
 
 Use `my/` for personal configuration functions and keep the full

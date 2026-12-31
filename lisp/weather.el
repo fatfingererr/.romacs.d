@@ -53,11 +53,38 @@
 (defvar-local my/weather-tw-fetch nil
   "Identify the latest forecast request for this buffer.")
 
+(defconst my/weather-buffer "*Xindian and Taipei City Weather*"
+  "Name of the buffer with both Taiwan forecasts.")
+
+(defun my/weather-style ()
+  "Display the forecast in fixed-width columns without wrapping."
+  ;; Some monospace fonts still render the wttr.in arrows and dashes wider
+  ;; than the box-drawing characters. DejaVu gives them the same advance.
+  (let ((family "DejaVu Sans Mono"))
+    (if (and (display-graphic-p) (member family (font-family-list)))
+        (progn
+          (buffer-face-set `(:family ,family))
+          (text-scale-set -2))
+      (text-scale-set -1)))
+  (visual-line-mode -1)
+  (setq-local truncate-lines t))
+
+(defun my/weather-fit-han (forecast)
+  "Give Han glyphs in FORECAST two table columns in the Windows weather font."
+  ;; At the dashboard's DejaVu scale, the Windows Han fallback is narrower
+  ;; than two Latin cells. Adjust only Han glyphs, keeping the ANSI colors.
+  (when (and (eq system-type 'windows-nt)
+             (equal buffer-face-mode-face '(:family "DejaVu Sans Mono")))
+    (dotimes (i (length forecast))
+      (when (eq (aref char-script-table (aref forecast i)) 'han)
+        (add-face-text-property i (1+ i) '(:height 1.25) nil forecast))))
+  forecast)
+
 (defun my/weather-taiwan ()
   "Show today's weather for Xindian and Taipei City together."
   (interactive)
   (require 'wttrin)
-  (let* ((buffer (get-buffer-create "*Xindian and Taipei City Weather*"))
+  (let* ((buffer (get-buffer-create my/weather-buffer))
          (request (cons nil nil))
          (rows (list (cons "Xindian" "查詢中…") (cons "Taipei City" "查詢中…")))
          (render (lambda ()
@@ -71,11 +98,11 @@
                          (goto-char (point-min))))))))
     (with-current-buffer buffer
       (special-mode)
-      (text-scale-set -1)
+      (my/weather-style)
       (setq my/weather-tw-fetch request))
     (switch-to-buffer buffer)
     (funcall render)
-    (let ((wttrin-display-options "1Fq"))
+    (let ((wttrin-display-options "1Fq&lang=zh-tw"))
       (cl-mapc
        (lambda (row location)
          (wttrin-fetch-raw-string
@@ -91,11 +118,12 @@
                             (let ((xterm-color--state :char))
                               (let ((forecast (wttrin--process-weather-content raw)))
                                 (if (string-match "^[ \t]*┌" forecast)
-                                    (substring forecast (match-beginning 0))
+                                    (my/weather-fit-han (substring forecast (match-beginning 0)))
                                   "無法取得今日分時預報"))))
                         (or error-message "無法取得天氣資料")))
               (funcall render)))))
        rows '("Xindian District, New Taipei, Taiwan" "Taipei, Taiwan")))))
 
-(when (locate-library "wttrin")
-  (add-hook 'emacs-startup-hook #'my/weather-taiwan t))
+;; Restyle an existing forecast on reload without making another request.
+(when-let* ((buffer (get-buffer my/weather-buffer)))
+  (with-current-buffer buffer (my/weather-style)))
