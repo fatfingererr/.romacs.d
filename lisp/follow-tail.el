@@ -44,18 +44,40 @@ seconds after the last one."
   (< (- (float-time) (buffer-local-value 'my/tail--last-cmd buffer))
      my/follow-tail-pause))
 
+(defun my/tail--jump (&optional preserve-mark)
+  "Run the M-< and M-> scrolling sequence, optionally keeping the mark."
+  ;; A plain universal prefix suppresses mark pushes without moving by tenths.
+  (let ((current-prefix-arg (and preserve-mark '(4)))
+        (displayed (eq (current-buffer) (window-buffer))))
+    (call-interactively #'beginning-of-buffer)
+    ;; Apply the first jump's scroll before the second command checks visibility.
+    (when displayed
+      (set-window-start (selected-window) (point)))
+    (call-interactively #'end-of-buffer)
+    (when (and displayed (> (window-start) (point-min)))
+      (recenter -1))))
+
 (defun my/tail--show-end (window)
-  "Move WINDOW's point to its buffer's end and keep that end in view."
-  (let ((end (with-current-buffer (window-buffer window) (point-max))))
-    (unless (= (window-point window) end) (set-window-point window end))
-    (unless (pos-visible-in-window-p end window)
-      (with-selected-window window (recenter -1)))))
+  "Follow WINDOW's buffer unless it already fits or its point is at the bottom."
+  (let* ((buffer (window-buffer window))
+         (end (with-current-buffer buffer (point-max)))
+         (visible (pos-visible-in-window-p end window t)))
+    (if (and visible (not (cddr visible))
+             (or (= (window-start window) (with-current-buffer buffer (point-min)))
+                 (and (= (window-point window) end)
+                      ;; Allow for the final row and a partially filled row.
+                      (<= (- (nth 3 (window-inside-pixel-edges window))
+                             (nth 1 (window-pixel-edges window))
+                             (cadr visible))
+                          (* 2 (frame-char-height (window-frame window)))))))
+        (unless (= (window-point window) end) (set-window-point window end))
+      (with-selected-window window (my/tail--jump t)))))
 
 (defun my/tail--follow (buffer)
   "Bring BUFFER's point, and every window showing it, to its end."
-  (with-current-buffer buffer (goto-char (point-max)))
   (dolist (window (get-buffer-window-list buffer nil t))
-    (my/tail--show-end window)))
+    (my/tail--show-end window))
+  (with-current-buffer buffer (goto-char (point-max))))
 
 (defun my/tail--tick (&rest _)
   "Bring every followed buffer that is not paused to its end."
@@ -91,8 +113,11 @@ to, paused or not: a buffer switched to opens on its last line."
          (setq my/tail--timer nil))))
 
 (defun my/follow-tail-on ()
-  "Keep this buffer's windows at its end as text arrives."
+  "Scroll from the beginning to the end, then follow new text.
+Use the same scrolling behavior as M-< followed by M-> so the window
+shows the preceding text when following starts."
   (interactive)
+  (my/tail--jump)
   (my/follow-tail-mode 1)
   (message "Following the end of %s" (buffer-name)))
 
