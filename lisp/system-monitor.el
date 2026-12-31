@@ -71,7 +71,7 @@ Memory and disk sizes are bytes, network rates and capacities are bytes/sec."
         (_ (list (assq 'sampled-at data) (assq metric data)))))))
 
 (defun my/sysmon-row (label percent details)
-  (let* ((width 22)
+  (let* ((width 7)
          (filled (round (* width (/ (min 100 (max 0 (or percent 0))) 100.0)))))
     (insert (format "%-10s [" label)
             (propertize (make-string filled ?#) 'face
