@@ -30,12 +30,21 @@ and [Hunspell 1.7.3](https://github.com/iquiw/hunspell-binary/releases/tag/v1.7.
 Hunspell includes the [LibreOffice English dictionary](https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/en).
 The extracted tools and their notices stay under the Git-ignored `bin/` directory.
 
-On Linux or macOS, add the same line yourself:
+On Linux or macOS, clone the repository and add its load line to the Romacs
+init file. The commands below use a checkout in your home directory.
 
 ```sh
-mkdir -p ~/.config/romacs
-echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs/init.el
+git clone https://github.com/fatfingererr/.romacs.d.git "$HOME/.romacs.d"
+romacs_config="${XDG_CONFIG_HOME:-$HOME/.config}/romacs"
+mkdir -p "$romacs_config"
+load_line='(load (expand-file-name "~/.romacs.d/init.el") nil t)'
+if ! grep -Fqx "$load_line" "$romacs_config/init.el" 2>/dev/null; then
+  printf '\n%s\n' "$load_line" >> "$romacs_config/init.el"
+fi
 ```
+
+If you clone elsewhere, use the path to that checkout's `init.el` in the
+load line.
 
 ## Layout
 
@@ -87,6 +96,14 @@ Git repository. The first start clones what is missing into
 `~/.config/romacs/elpa`. Romacs's Windows build makes no network connections
 of its own yet, so package.el cannot fetch from MELPA there; git connects by
 itself.
+
+Weather is optional. It uses `wttrin` and `xterm-color` from the
+installed package path or local checkouts in `.eask/wttrin` and
+`.eask/xterm-color`. The installer does not populate `.eask/`.
+
+The Codex Git-profile launcher (`C-x C-a n`) requires a `romacs-git`
+permissions profile in the new machine's `~/.codex/config.toml`. Regular
+Codex sessions use the workspace sandbox without that profile.
 
 ## Keys
 

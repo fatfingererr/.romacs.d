@@ -111,7 +111,7 @@
   (keymap-set romacs-agent-log-mode-map "C-c C-r" #'fatfingererr/agent-chat-rename))
 
 (when (eq system-type 'windows-nt)
-  (let ((library (expand-file-name "symon.el" (file-name-directory load-file-name))))
+  (let ((library (expand-file-name "lisp/symon.el" fatfingererr/config-directory)))
     (when (file-readable-p library)
       (autoload 'symon-mode library "Toggle the system monitor." t)
       (setq symon-refresh-rate 1)
