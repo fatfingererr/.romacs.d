@@ -5,12 +5,12 @@
 (require 'agent-runtime)
 (require 'agent-plan)
 
-(defvar fatfingererr/config-directory)
-(declare-function fatfingererr/ai-usage-summary "ai-usage" (run-id))
-(define-error 'fatfingererr/logic-error "Invalid logical operation" 'user-error)
+(defvar my/config-directory)
+(declare-function my/ai-usage-summary "ai-usage" (run-id))
+(define-error 'my/logic-error "Invalid logical operation" 'user-error)
 
 (defun ffl--fail (msg &rest args)
-  (signal 'fatfingererr/logic-error (list (apply #'format msg args))))
+  (signal 'my/logic-error (list (apply #'format msg args))))
 
 (defun ffl--copy (v)
   "Copy the acyclic data trees returned by this API, including strings."
@@ -59,14 +59,14 @@
             ('iff (eq a b)))
           'true 'false))))
 
-(defun fatfingererr/logic-eval (expr env)
+(defun my/logic-eval (expr env)
   "Apply the finite truth function EXPR to a complete valuation ENV."
   (dolist (id (ffl--deps expr))
     (unless (= (cl-count id env :key #'car) 1)
       (ffl--fail "Expected one assignment for %s" id)))
   (ffl--truth expr env))
 
-(defun fatfingererr/logic-table (expr)
+(defun my/logic-table (expr)
   "Return (COLUMNS ROWS) for up to eight proposition names."
   (let* ((ids (ffl--deps expr)) (n (length ids)) rows)
     (when (> n 8) (ffl--fail "At most eight table columns plus result"))
@@ -89,7 +89,7 @@
         (ffl--fail "Invalid or duplicate declaration"))
       (push (car row) seen))))
 
-(defun fatfingererr/logic-register (name version objects relations agents claims goals)
+(defun my/logic-register (name version objects relations agents claims goals)
   "Validate a closed skill, including types and backward references, then install."
   (ffl--id name)
   (unless (and (integerp version) (> version 0)) (ffl--fail "Bad version"))
@@ -137,23 +137,23 @@
       (puthash name (ffl--copy spec) ffl--skills)
       name)))
 
-(defmacro fatfingererr/define-logical-skill (name version objects relations agents claims goals)
+(defmacro my/def-logic-skill (name version objects relations agents claims goals)
   "Declare typed facts and formulas as literal data. See DSL_SPECIFICATION.md."
   (declare (indent 2))
-  (cons 'fatfingererr/logic-register
+  (cons 'my/logic-register
         (mapcar (lambda (x) (list 'quote x))
                 (list name version objects relations agents claims goals))))
 
-(defun fatfingererr/logic-skill (name &optional reload)
+(defun my/logic-skill (name &optional reload)
   "Return an independent copy of NAME. RELOAD only an allowlisted local skill."
   (when (or reload (not (gethash name ffl--skills)))
     (let ((file (cdr (assq name ffl--files))) loaded)
       (unless file (ffl--fail "No executable skill %s" name))
       (let ((ffl--skills (make-hash-table :test 'eq)))
-        (load (expand-file-name file fatfingererr/config-directory) nil t t)
+        (load (expand-file-name file my/config-directory) nil t t)
         (unless (gethash name ffl--skills) (ffl--fail "Missing definition"))
         (setq loaded (gethash name ffl--skills)))
-      (fatfingererr/logic-register
+      (my/logic-register
        name (plist-get loaded :version) (plist-get loaded :objects)
        (plist-get loaded :relations) (plist-get loaded :agents)
        (plist-get loaded :claims) (plist-get loaded :goals))))
@@ -168,7 +168,7 @@
 (defvar ffl--serial 0)
 
 (defun ffl--ticket (task)
-  (list task 'logic fatfingererr/runtime--editor-id (cl-incf ffl--serial)))
+  (list task 'logic my/runtime--vm-id (cl-incf ffl--serial)))
 
 (defun ffl--current (ticket &optional allow-stale)
   (let ((w (gethash (car-safe ticket) ffl--worlds)))
@@ -182,10 +182,10 @@
       (ffl--fail "Task changed during probe"))
     w))
 
-(defun fatfingererr/logic-open (skill task source revision &optional probe)
+(defun my/logic-open (skill task source revision &optional probe)
   "Create an isolated TASK for SOURCE at REVISION. PROBE is a trusted revision reader."
   (ffl--id task)
-  (let* ((spec (fatfingererr/logic-skill skill))
+  (let* ((spec (my/logic-skill skill))
          (w (ffl--make :ticket (ffl--ticket task) :spec spec :source (ffl--text source)
                        :rev (ffl--text revision) :probe probe)))
     (when (and probe (not (equal revision (funcall probe))))
@@ -195,7 +195,7 @@
     (puthash task w ffl--worlds)
     (ffl--copy (ffl--world-ticket w))))
 
-(defun fatfingererr/logic-join (ticket role session)
+(defun my/logic-join (ticket role session)
   "Claim ROLE once. Retrying the same binding returns the same lease."
   (let* ((w (ffl--current ticket)) (roles (ffl--world-roles w))
          (bound (assq role roles)))
@@ -269,10 +269,10 @@
 
 (defun ffl--unpublish (w)
   (when (ffl--world-publication w)
-    (fatfingererr/runtime-release (ffl--world-publication w))
+    (my/runtime-release (ffl--world-publication w))
     (setf (ffl--world-publication w) nil)))
 
-(defun fatfingererr/logic-record (lease event id kind truth evidence)
+(defun my/logic-record (lease event id kind truth evidence)
   "Append a role-authorized attestation. EVENT is unique within a generation.
 EVIDENCE is an artifact reference. A confirmation is an explicit attestation
 by the authorized observer, not proof that the artifact is trustworthy."
@@ -310,11 +310,11 @@ by the authorized observer, not proof that the artifact is trustworthy."
                                         (ffl--value w id)))))
                    (or ids (mapcar #'car (plist-get spec :claims))))))))
 
-(defun fatfingererr/logic-picture (lease &rest ids)
+(defun my/logic-picture (lease &rest ids)
   "Project selected claims as detached data. No IDS means all claims."
   (ffl--picture (ffl--agent lease) ids))
 
-(defun fatfingererr/logic-compare (a b)
+(defun my/logic-compare (a b)
   "List differing IDs, comparing scope, formulas, status and evidence IDs."
   (let ((xs (plist-get a :claims)) (ys (plist-get b :claims)))
     (cl-remove-if
@@ -324,7 +324,7 @@ by the authorized observer, not proof that the artifact is trustworthy."
             (equal (assq id xs) (assq id ys))))
      (delete-dups (append (mapcar #'car xs) (mapcar #'car ys))))))
 
-(defun fatfingererr/logic-evidence (lease id)
+(defun my/logic-evidence (lease id)
   "Inspect direct events and the supporting references of derived claims."
   (let* ((w (ffl--agent lease)) (refs (plist-get (ffl--value w id) :evidence)))
     (ffl--claim w id)
@@ -333,17 +333,17 @@ by the authorized observer, not proof that the artifact is trustworthy."
                                 (member (plist-get e :id) refs)))
                 (ffl--world-events w)))))
 
-(defun fatfingererr/logic-history (ticket)
+(defun my/logic-history (ticket)
   "Return previous snapshots, newest first. Historical claims are never live."
   (ffl--copy (ffl--world-history (ffl--current ticket t))))
 
 (defun ffl--detach (w)
   (ffl--unpublish w)
   (when-let* ((plan (ffl--world-plan w)))
-    (condition-case nil (fatfingererr/plan-finish plan t) (user-error nil))
+    (condition-case nil (my/plan-finish plan t) (user-error nil))
     (setf (ffl--world-plan w) nil)))
 
-(defun fatfingererr/logic-advance (ticket revision)
+(defun my/logic-advance (ticket revision)
   "Archive the current generation and expire its workers, plans and publication."
   (let* ((w (ffl--current ticket t)) (probe (ffl--world-probe w)))
     (setq revision (ffl--text revision))
@@ -361,20 +361,20 @@ by the authorized observer, not proof that the artifact is trustworthy."
     (ffl--update w nil)
     (ffl--copy (ffl--world-ticket w))))
 
-(defun fatfingererr/logic-close (ticket)
+(defun my/logic-close (ticket)
   "Cancel or finish a task and release its entire in-memory history."
   (let ((w (ffl--current ticket t)))
     (ffl--detach w)
     (remhash (car ticket) ffl--worlds)
     t))
 
-(defun fatfingererr/logic-plan (ticket steps)
+(defun my/logic-plan (ticket steps)
   "Attach one existing plan workflow, fenced by this task's live source."
   (let* ((w (ffl--current ticket)) (h (ffl--copy ticket)))
     (when (ffl--world-plan w) (ffl--fail "Plan already attached"))
     (ffl--copy
      (setf (ffl--world-plan w)
-           (fatfingererr/plan-start
+           (my/plan-start
             (car h) (lambda () (ffl--world-rev (ffl--current h))) steps)))))
 
 (defun ffl--version (w)
@@ -382,7 +382,7 @@ by the authorized observer, not proof that the artifact is trustworthy."
     (prin1-to-string (list (plist-get s :name) (plist-get s :version)
                            (ffl--world-source w) (ffl--world-rev w)))))
 
-(defun fatfingererr/logic-publish (lease &rest ids)
+(defun my/logic-publish (lease &rest ids)
   "Publish a projection of settled claims. Default to declared goals."
   (let* ((w (ffl--agent lease 'publish))
          (pic (ffl--picture w (or ids (plist-get (ffl--world-spec w) :goals)))))
@@ -390,13 +390,13 @@ by the authorized observer, not proof that the artifact is trustworthy."
       (ffl--fail "Unresolved claim"))
     (ffl--copy
      (setf (ffl--world-publication w)
-           (fatfingererr/runtime-publish (car (ffl--world-ticket w)) (ffl--version w)
+           (my/runtime-publish (car (ffl--world-ticket w)) (ffl--version w)
                                          pic #'consp (ffl--world-publication w))))))
 
-(defun fatfingererr/logic-reuse (lease publication)
+(defun my/logic-reuse (lease publication)
   "Read a verified picture across tasks without treating it as new evidence."
   (let* ((w (ffl--agent lease))
-         (pic (fatfingererr/runtime-fetch publication (ffl--version w)))
+         (pic (my/runtime-fetch publication (ffl--version w)))
          (owner (ffl--current (plist-get pic :task))))
     (unless (and (equal publication (ffl--world-publication owner))
                  (equal (ffl--world-spec w) (ffl--world-spec owner))
@@ -406,27 +406,27 @@ by the authorized observer, not proof that the artifact is trustworthy."
     (cl-incf (ffl--world-hits w))
     (ffl--copy pic)))
 
-(defun fatfingererr/logic-stats (task)
+(defun my/logic-stats (task)
   "Return counts and observation cost, separate from model usage."
   (let ((w (gethash (if (stringp task) (intern-soft task) task) ffl--worlds)))
     (unless w (ffl--fail "Unknown task"))
     (list :events (length (ffl--world-events w)) :visits (ffl--world-visits w)
           :reuse (ffl--world-hits w) :record-ms (* 1000 (ffl--world-elapsed w)))))
 
-(defun fatfingererr/logic-measure (task &optional run-id)
+(defun my/logic-measure (task &optional run-id)
   "Read local task metrics and optional single-session AI usage separately."
-  (list :runtime (fatfingererr/runtime-run 'logic-stats task)
-        :tokens (when run-id (fatfingererr/ai-usage-summary run-id))))
+  (list :runtime (my/runtime-run 'logic-stats task)
+        :tokens (when run-id (my/ai-usage-summary run-id))))
 
 ;; Explicit, local, inert evidence archives. No reader or replay of Lisp.
-(defvar fatfingererr/logic-directory
-  (expand-file-name ".ai-usage/logic/" fatfingererr/config-directory))
+(defvar my/logic-directory
+  (expand-file-name ".ai-usage/logic/" my/config-directory))
 
 (defun ffl--archive-file (key)
   (unless (and (stringp key) (<= (length key) 80)
                (string-match-p "\\`[A-Za-z0-9_-]+\\'" key))
     (ffl--fail "Invalid archive key"))
-  (expand-file-name (concat "world-" key ".json") fatfingererr/logic-directory))
+  (expand-file-name (concat "world-" key ".json") my/logic-directory))
 
 (defun ffl--archive-frame (pic events)
   (list :revision (plist-get pic :revision)
@@ -451,7 +451,7 @@ by the authorized observer, not proof that the artifact is trustworthy."
                              row))
                          (reverse events)))))
 
-(defun fatfingererr/logic-save (lease key)
+(defun my/logic-save (lease key)
   "Save explicit, local history under a new KEY. Includes session and evidence IDs."
   (let* ((print-length nil) (print-level nil)
          (w (ffl--agent lease 'publish)) (pic (ffl--picture w nil))
@@ -462,8 +462,8 @@ by the authorized observer, not proof that the artifact is trustworthy."
                        :skill (symbol-name (plist-get pic :skill)) :version (plist-get pic :version)
                        :frames (vconcat frames (list (ffl--archive-frame pic (ffl--world-events w))))))
          (coding-system-for-write 'utf-8-unix))
-    (make-directory fatfingererr/logic-directory t)
-    (let ((tmp (make-temp-file (expand-file-name "save-" fatfingererr/logic-directory))))
+    (make-directory my/logic-directory t)
+    (let ((tmp (make-temp-file (expand-file-name "save-" my/logic-directory))))
       (unwind-protect
           (progn
             (write-region (json-serialize record) nil tmp nil 'silent)
@@ -471,7 +471,7 @@ by the authorized observer, not proof that the artifact is trustworthy."
             key)
         (when (file-exists-p tmp) (delete-file tmp))))))
 
-(defun fatfingererr/logic-archive (key)
+(defun my/logic-archive (key)
   "Read an untrusted historical JSON document. Never admit it as live evidence."
   (let ((path (ffl--archive-file key)))
     (when (file-symlink-p path) (ffl--fail "Archive links are unsupported"))
@@ -483,7 +483,7 @@ by the authorized observer, not proof that the artifact is trustworthy."
           (ffl--fail "Bad archive"))
         doc))))
 
-(fatfingererr/runtime-register 'logic-stats "Logical task metrics [task]"
-                              #'fatfingererr/logic-stats)
+(my/runtime-register 'logic-stats "Logical task metrics [task]"
+                              #'my/logic-stats)
 (provide 'agent-logic)
 ;;; agent-logic.el ends here

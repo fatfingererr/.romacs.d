@@ -13,7 +13,7 @@ and reports unexpected results.
   (dolist (file '("tests/agent-plan-tests.el" "tests/agent-runtime-tests.el"
                   "tests/agent-logic-tests.el" "tests/agent-runtime-tree-tests.el"
                   "tests/agent-runtime-work-tests.el"))
-    (load (expand-file-name file fatfingererr/config-directory) nil t t))
+    (load (expand-file-name file my/config-directory) nil t t))
   (let ((count 0) failed)
     (dolist (test (ert-select-tests "^\\(ffw-\\|ffl-\\|plan4-\\|rr-local-\\)" t))
       (let ((result (ert-run-test test)))
@@ -30,7 +30,7 @@ see the returned count.
 ```elisp
 (with-temp-buffer
   (insert-file-contents
-   (expand-file-name "tests/agent-elisp-tests.el" fatfingererr/config-directory))
+   (expand-file-name "tests/agent-elisp-tests.el" my/config-directory))
   (goto-char (point-min))
   (eval (read (current-buffer)) t))
 ```
@@ -96,7 +96,7 @@ metadata-only logging and stale publication writers.
 
 ## What the demonstration measures
 
-Run `(fatfingererr/logic-demo)`. The expected sequence is `true → stale →
+Run `(my/logic-demo)`. The expected sequence is `true → stale →
 false`. The private text initially passes both checks. Renaming the
 definition preserves syntactic balance but removes the recognized API.
 The original task has two events in its final generation and 26 total
@@ -118,14 +118,14 @@ and print settings can change these sizes.
 
 ```elisp
 ;; Keep the demo open for this query, then release it.
-(let* ((r (fatfingererr/logic-demo t)) (h (plist-get r :task)))
+(let* ((r (my/logic-demo t)) (h (plist-get r :task)))
   (unwind-protect
-      (fatfingererr/logic-measure 'logic-demo)
-    (fatfingererr/logic-close h)))
+      (my/logic-measure 'logic-demo)
+    (my/logic-close h)))
 ```
 
 `logic-measure` runs the registered `logic-stats` report and optionally
-calls `fatfingererr/ai-usage-summary` with a second argument supplied to
+calls `my/ai-usage-summary` with a second argument supplied to
 `logic-measure`, the run ID. Metadata logging follows `runtime-log`.
 Events count only the current generation. Visits, successful reuse and
 recording time accumulate across revisions. Names are suitable for a
@@ -153,7 +153,7 @@ hostile external inputs, genuine simultaneous processes, cancellation of
 external commands, physical keyboard interaction and restart recovery.
 The test suite simulates delivery order inside one cooperating editor.
 
-For each external root, run `(fatfingererr/project-measure 'project-files root)`
+For each external root, run `(my/project-measure 'project-files root)`
 or substitute `project-git`. Each sample includes one local report and its
 freshness check. The second call requires the first handle. A warm first
 call stays labeled `hit`. Bytes refer to the printed report including its

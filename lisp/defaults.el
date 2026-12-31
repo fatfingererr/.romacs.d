@@ -22,7 +22,7 @@
 ;; Windows FIND.EXE cannot enumerate files. Use Git for Windows' GNU
 ;; find and Bash for xref directory searches, including Elisp references.
 (when (eq system-type 'windows-nt)
-  (defun fatfingererr/git-gnu-tools ()
+  (defun my/git-gnu-tools ()
     "Locate the matching Bash, GNU find and grep shipped beside Git for Windows."
     (when-let* ((git (executable-find "git.exe"))
                 (bin (file-name-directory git)))
@@ -31,8 +31,8 @@
                             '("bin/bash.exe" "usr/bin/find.exe" "usr/bin/grep.exe"))))
         (and (seq-every-p #'file-executable-p tools) tools))))
 
-  (defun fatfingererr/xref-with-gnu-find (search regexp files dir ignores &optional delimited)
-    (if-let* ((tools (and (not (file-remote-p dir)) (fatfingererr/git-gnu-tools))))
+  (defun my/xref-gnu-find (search regexp files dir ignores &optional delimited)
+    (if-let* ((tools (and (not (file-remote-p dir)) (my/git-gnu-tools))))
         (progn
           (require 'grep)
           (defvar grep-host-defaults-alist)
@@ -51,7 +51,7 @@
             (funcall search regexp files dir ignores delimited)))
       (funcall search regexp files dir ignores delimited)))
   (with-eval-after-load 'xref
-    (advice-add 'xref-matches-in-directory :around #'fatfingererr/xref-with-gnu-find)))
+    (advice-add 'xref-matches-in-directory :around #'my/xref-gnu-find)))
 
 
 ;;; defaults.el ends here

@@ -12,7 +12,7 @@ and tasks that prohibit creating bindings.
 <scope>
 For one reusable calculation, use the operation process below. For a decision
 based on records or changing assumptions, also read
-(fatfingererr/agent-skill 'logical-reasoning) before implementation. Examples
+(my/agent-skill 'logical-reasoning) before implementation. Examples
 include segmenting customers to choose an offer, reconciling a ledger, testing
 a stress scenario and deciding whether a release qualifies. Infer this need
 from the deliverable even when the user mentions only a report or a script.
@@ -28,7 +28,7 @@ Its real-world effect remains a hypothesis until measured.
 1. Identify the rule in the user's terms. For example, decide if a refund
    changes reward eligibility, whether a build qualifies for release or
    which job satisfies a scheduling constraint. Do not invent policy.
-2. Call (fatfingererr/skill-index) in the external project session. Each row
+2. Call (my/skill-index) in the external project session. Each row
    is (NAME GENERATION DEFINER ROLE ARGS PURPOSE). Verify project, editor,
    generation and meaning. Pass fresh inputs, including the policy version
    where relevant. Reuse the exact binding when compatible.
@@ -67,11 +67,11 @@ For a policy based on net spend, define the missing operations once.
 The following example uses integer cents and an inclusive threshold.
 
 ```elisp
-(fatfingererr/define-skill-function shop-eligible-p defrule (gross refund floor-cents)
+(my/def-skill-fn shop-eligible-p defrule (gross refund floor-cents)
   "Qualify when net spend reaches the reward threshold"
   (>= (- gross refund) floor-cents))
 
-(fatfingererr/define-skill-macro shop-when-eligible defworkflow (gross refund threshold &rest body)
+(my/def-skill-macro shop-when-eligible defworkflow (gross refund threshold &rest body)
   "Run the reward calculation only for qualifying orders"
   `(when (shop-eligible-p ,gross ,refund ,threshold) ,@body))
 
@@ -80,8 +80,8 @@ The following example uses integer cents and an inclusive threshold.
 ;; => (eligible nil)
 ```
 
-Get the actual generation with (fatfingererr/skill-index 'shop-eligible-p).
-Use (fatfingererr/skill-ref 'shop-eligible-p generation) before invoking
+Get the actual generation with (my/skill-index 'shop-eligible-p).
+Use (my/skill-ref 'shop-eligible-p generation) before invoking
 a handed-off name. The check returns the verified symbol or signals an error.
 </example>
 

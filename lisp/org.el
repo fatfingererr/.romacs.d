@@ -1,6 +1,6 @@
 ;;; org.el --- Org: editing, Babel and HTML export  -*- lexical-binding: t; -*-
 
-(defun fatfingererr/org-inline-css-hook (exporter)
+(defun my/org-inline-css (exporter)
   "Give exported code blocks the theme's colours, for EXPORTER `html'."
   (when (eq exporter 'html)
     (setq org-html-head-extra
@@ -16,9 +16,9 @@
         org-src-tab-acts-natively t
         org-confirm-babel-evaluate nil)
   (add-hook 'org-babel-after-execute-hook #'org-display-inline-images)
-  (add-hook 'org-export-before-processing-hook #'fatfingererr/org-inline-css-hook))
+  (add-hook 'org-export-before-processing-hook #'my/org-inline-css))
 
-(defun fatfingererr/org-file-from-subtree ()
+(defun my/org-subtree-file ()
   "Cut the subtree at point into TASK.org at the project's root."
   (interactive)
   (require 'org)

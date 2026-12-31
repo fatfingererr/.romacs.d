@@ -9,7 +9,7 @@
 (declare-function romacs-agent-state "romacs-agent-session" (session))
 (declare-function romacs-agent-harness "romacs-agent-session" (session))
 
-(defface fatfingererr/runtime-tree-definition
+(defface my/tree-definition
   '((t (:inherit font-lock-type-face :weight bold)))
   "Face for explicitly typed definitions in the Runtime Tractatus."
   :group 'faces)
@@ -31,7 +31,7 @@
            (ffl-tree--node i (format "%s" row))))
 
 (defun ffl-tree--table (expr)
-  (pcase-let ((`(,cols ,rows) (fatfingererr/logic-table expr)))
+  (pcase-let ((`(,cols ,rows) (my/logic-table expr)))
     (ffl-tree--node expr (format "%S" expr)
                     (ffl-tree--values
                      (mapcar (lambda (row) (mapconcat #'symbol-name row "    "))
@@ -129,15 +129,15 @@
                                                (romacs-agent-state s) id)))))
 
 (defun ffl-tree--plans (worlds attached)
-  (cl-loop for name in (ffl-tree--names fatfingererr/plan--active)
-           for plan = (gethash name fatfingererr/plan--active)
-           for h = (fatfingererr/plan-handle plan)
+  (cl-loop for name in (ffl-tree--names my/plan--active)
+           for plan = (gethash name my/plan--active)
+           for h = (my/p-handle plan)
            when (eq attached (cl-some (lambda (w) (equal h (ffl--world-plan w))) worlds))
            collect (ffl-tree--node
                     h (format "%s  /  %d pending, %d completed" name
-                              (length (fatfingererr/plan-pending plan))
-                              (length (fatfingererr/plan-results plan)))
-                    (cl-loop for step in (fatfingererr/plan-pending plan)
+                              (length (my/p-steps plan))
+                              (length (my/p-result plan)))
+                    (cl-loop for step in (my/p-steps plan)
                              collect (ffl-tree--node (car step) (format "Step  %s" (car step)))))))
 
 ;; Avoid reading symbol values or resolving autoloads. Index the remaining
@@ -159,7 +159,7 @@
      (lambda (s)
        (when (and (or (fboundp s) (boundp s)) (not (keywordp s)))
          (cond ((memq s mapped))
-               ((string-prefix-p "fatfingererr/" (symbol-name s)) (push s local))
+               ((string-prefix-p "my/" (symbol-name s)) (push s local))
                (t (when (fboundp s) (push s funcs))
                   (when (boundp s) (push s vars)))))))
     (cl-loop for (id title xs) in (list (list 'local "Configuration" local)
@@ -171,19 +171,17 @@
                                                                (sort items #'string<)))))))))
 
 (defconst ffl-tree--api
-  '((1 logic-open logic-advance logic-history logic-close logic-save logic-archive)
-    (2 logic-record logic-evidence logic-check-module-v1)
-    (3 logic-join logic-picture logic-compare logic-publish logic-reuse)
-    (4 define-logical-skill logic-register logic-skill)
-    (5 logic-eval logic-table)
-    (6 logic-plan plan-start plan-next plan-commit plan-define)
-    (7 logic-stats logic-measure))
+  '((1 my/logic-open my/logic-advance my/logic-history my/logic-close my/logic-save my/logic-archive)
+    (2 my/logic-record my/logic-evidence my/logic-check-v1)
+    (3 my/logic-join my/logic-picture my/logic-compare my/logic-publish my/logic-reuse)
+    (4 my/def-logic-skill my/logic-register my/logic-skill)
+    (5 my/logic-eval my/logic-table)
+    (6 my/logic-plan my/plan-start my/plan-next my/plan-commit my/plan-define)
+    (7 my/logic-stats my/logic-measure))
   "Explicit connections between chapter numbers and public operations.")
 
 (defun ffl-tree--ops (n)
-  (cl-loop for short in (cdr (assq n ffl-tree--api))
-           for sym = (intern-soft (format "fatfingererr/%s" short))
-           when (and sym (fboundp sym)) collect sym))
+  (seq-filter #'fboundp (cdr (assq n ffl-tree--api))))
 
 (defun ffl-tree--chapter (n title &rest rows)
   (ffl-tree--node n (format "%d  %s" n title)
@@ -222,8 +220,8 @@
         (tasks 'world "1.1  Task worlds")
         (ffl-tree--group
          'published "1.11  Shared publications"
-         (cl-loop for name in (ffl-tree--names fatfingererr/runtime--objects)
-                  for h = (car (gethash name fatfingererr/runtime--objects))
+         (cl-loop for name in (ffl-tree--names my/runtime--objects)
+                  for h = (car (gethash name my/runtime--objects))
                   collect (ffl-tree--publication h))))
        (ffl-tree--chapter 2 "Facts, objects and states of affairs"
                           (contracts 'space "2.01  Logical spaces")
@@ -257,7 +255,7 @@
         (list (ffl-tree--group 'sessions "Sessions without a role" (ffl-tree--sessions ws))
               (ffl-tree--group 'plans "Independent plans" (ffl-tree--plans ws nil))
               (ffl-tree--group 'reports "Registered reports"
-                               (cl-loop for (id desc) in (fatfingererr/runtime-index)
+                               (cl-loop for (id desc) in (my/runtime-index)
                                         collect (ffl-tree--node id (format "%s  %s" id desc))))
               (ffl-tree--node 'features (format "Loaded features  [%d]" (length fs))
                               (lambda () (ffl-tree--pages fs)))
@@ -565,7 +563,7 @@
                                           (concat "  " (match-string 0 state))
                                         ""))))
                        (mapcar #'ffw--origin-row rows)
-                       (and definition 'fatfingererr/runtime-tree-definition))))))
+                       (and definition 'my/tree-definition))))))
 
 (defun ffw--details (e)
   "Show the evidence for one call, with no source or result payload."
@@ -832,20 +830,20 @@ Preserve the recorded event and the chapter seen by its original session."
 (defun ffl-tree--switch (scope)
   (setq ffl-tree--scope scope ffl-tree--open (make-hash-table :test 'equal))
   (puthash '(1) t ffl-tree--open)
-  (fatfingererr/runtime-tree-refresh (eq scope 'ai))
+  (my/tree-refresh (eq scope 'ai))
   (ffl-tree--goto '(1)))
 
-(defun fatfingererr/runtime-tree-flow ()
+(defun my/tree-flow ()
   "Switch between business definitions and their callers by session and turn."
   (interactive)
   (ffl-tree--switch (if (eq ffl-tree--scope 'flow) 'ai 'flow)))
 
-(defun fatfingererr/runtime-tree-diagnostics ()
+(defun my/tree-diagnostics ()
   "Toggle separate evaluator diagnostics and tool history."
   (interactive)
   (ffl-tree--switch (if (eq ffl-tree--scope 'diagnostics) 'ai 'diagnostics)))
 
-(defun fatfingererr/runtime-tree-full ()
+(defun my/tree-full ()
   "Toggle the complete registry, including configuration and editor bindings."
   (interactive)
   (ffl-tree--switch (if (eq ffl-tree--scope 'full) 'ai 'full)))
@@ -857,7 +855,7 @@ Preserve the recorded event and the chapter seen by its original session."
     m))
 
 (dolist (key '("TAB" "<tab>" "RET" "<return>"))
-  (define-key ffl-tree--button-map (kbd key) #'fatfingererr/runtime-tree-toggle))
+  (define-key ffl-tree--button-map (kbd key) #'my/tree-toggle))
 
 (defun ffl-tree--path ()
   (get-text-property (line-beginning-position) 'ffl-path))
@@ -885,9 +883,9 @@ Preserve the recorded event and the chapter seen by its original session."
   (setq ffl-tree--project root)
   (if (and root (eq ffl-tree--scope 'full))
       (ffl-tree--switch 'ai)
-    (fatfingererr/runtime-tree-refresh)))
+    (my/tree-refresh)))
 
-(defun fatfingererr/runtime-tree-project ()
+(defun my/tree-project ()
   "Choose one project across all chapters, sessions and diagnostics."
   (interactive)
   (let* ((options (ffw--project-options))
@@ -897,15 +895,15 @@ Preserve the recorded event and the chapter seen by its original session."
                                   options))))
       (ffl-tree--set-project root))))
 
-(defun fatfingererr/runtime-tree-focus ()
+(defun my/tree-focus ()
   "Focus the project at point or choose one outside a project branch."
   (interactive)
   (if-let* ((root (cl-loop for key in (ffl-tree--path)
                            when (eq (car-safe key) :project) return (cadr key))))
       (ffl-tree--set-project root)
-    (fatfingererr/runtime-tree-project)))
+    (my/tree-project)))
 
-(defun fatfingererr/runtime-tree-all-projects ()
+(defun my/tree-all-projects ()
   "Clear the project filter in this tree."
   (interactive)
   (ffl-tree--set-project nil))
@@ -926,7 +924,7 @@ Preserve the recorded event and the chapter seen by its original session."
            label 'face (or (nth 3 node) (if parent 'font-lock-function-name-face 'bold))
            'keymap ffl-tree--button-map
            'follow-link t 'action (lambda (_) (ffl-tree--goto path)
-                                    (fatfingererr/runtime-tree-toggle)))
+                                    (my/tree-toggle)))
         (insert (if (nth 3 node) (propertize label 'face (nth 3 node)) label))))
     (insert "\n")
     (add-text-properties pos (point) (list 'ffl-path path 'ffl-branch (and kids t)))
@@ -970,7 +968,7 @@ Preserve the recorded event and the chapter seen by its original session."
     (ffl-tree--goto path)
     (set-buffer-modified-p nil)))
 
-(defun fatfingererr/runtime-tree-refresh (&optional initial)
+(defun my/tree-refresh (&optional initial)
   "Snapshot registries and refresh visible rows without running checks."
   (interactive)
   (let ((path (ffl-tree--path)))
@@ -993,7 +991,7 @@ Preserve the recorded event and the chapter seen by its original session."
     (when (and initial (eq ffl-tree--scope 'ai)) (ffw--open-groups))
     (ffl-tree--draw path)))
 
-(defun fatfingererr/runtime-tree-toggle ()
+(defun my/tree-toggle ()
   "Expand or collapse the current branch."
   (interactive)
   (let ((path (ffl-tree--path)))
@@ -1003,13 +1001,13 @@ Preserve the recorded event and the chapter seen by its original session."
         (puthash path t ffl-tree--open))
       (ffl-tree--draw path))))
 
-(defun fatfingererr/runtime-tree-fold ()
+(defun my/tree-fold ()
   "Collapse every branch."
   (interactive)
   (clrhash ffl-tree--open)
   (ffl-tree--draw (ffl-tree--path)))
 
-(defun fatfingererr/runtime-tree-expand ()
+(defun my/tree-expand ()
   "Expand the seven logical chapters. Leave the namespace index on demand."
   (interactive)
   (cl-labels ((expand (node parent)
@@ -1022,29 +1020,29 @@ Preserve the recorded event and the chapter seen by its original session."
       (when (or (integerp (car node)) (not (eq ffl-tree--scope 'full))) (expand node nil))))
   (ffl-tree--draw (ffl-tree--path)))
 
-(defun fatfingererr/runtime-tree-jump ()
+(defun my/tree-jump ()
   "Open the chapter matching the pressed digit, or Others with o."
   (interactive)
   (let ((path (list (if (eq last-command-event ?o) 'others (- last-command-event ?0)))))
     (puthash path t ffl-tree--open)
     (ffl-tree--draw path)))
 
-(defun fatfingererr/runtime-tree-right ()
+(defun my/tree-right ()
   "Open a branch or move to its first child."
   (interactive)
   (when (get-text-property (line-beginning-position) 'ffl-branch)
     (if (gethash (ffl-tree--path) ffl-tree--open)
         (forward-line 1)
-      (fatfingererr/runtime-tree-toggle))))
+      (my/tree-toggle))))
 
-(defun fatfingererr/runtime-tree-left ()
+(defun my/tree-left ()
   "Fold an open branch or move to its parent."
   (interactive)
   (let ((path (ffl-tree--path)))
-    (cond ((gethash path ffl-tree--open) (fatfingererr/runtime-tree-toggle))
+    (cond ((gethash path ffl-tree--open) (my/tree-toggle))
           ((cdr path) (ffl-tree--goto (cdr path))))))
 
-(defun fatfingererr/runtime-tree-inspect ()
+(defun my/tree-inspect ()
   "Open the task inspector only for the exact displayed generation."
   (interactive)
   (let ((h (cl-loop for k in (ffl-tree--path) when (consp k)
@@ -1052,46 +1050,46 @@ Preserve the recorded event and the chapter seen by its original session."
                                   ((and (consp (car k)) (eq (cadar k) 'logic)) (car k))))))
     (unless h (user-error "Select a task row or one of its children"))
     (ffl--current h)
-    (fatfingererr/logic-inspect (car h))))
+    (my/logic-inspect (car h))))
 
-(defun fatfingererr/runtime-tree-load-skill ()
+(defun my/tree-load-skill ()
   "Load the bundled logical-reasoning contract on explicit request."
   (interactive)
   (unless (eq ffl-tree--scope 'full) (user-error "Press f for the full registry first"))
-  (let ((spec (fatfingererr/logic-skill 'logical-reasoning)))
+  (let ((spec (my/logic-skill 'logical-reasoning)))
     (puthash (list (list 'logical-reasoning (plist-get spec :version)) 'formulas 4)
              t ffl-tree--open))
   (dolist (path '((4) (formulas 4))) (puthash path t ffl-tree--open))
-  (fatfingererr/runtime-tree-refresh)
+  (my/tree-refresh)
   (ffl-tree--goto '(formulas 4)))
 
-(defvar fatfingererr/runtime-tree-mode-map
+(defvar my/tree-mode-map
   (let ((m (make-sparse-keymap)))
     (set-keymap-parent m special-mode-map)
     (dolist (key '("TAB" "RET" "<tab>" "<return>"))
-      (define-key m (kbd key) #'fatfingererr/runtime-tree-toggle))
+      (define-key m (kbd key) #'my/tree-toggle))
     (dolist (key '("1" "2" "3" "4" "5" "6" "7" "o"))
-      (define-key m (kbd key) #'fatfingererr/runtime-tree-jump))
-    (define-key m (kbd "0") #'fatfingererr/runtime-tree-fold)
-    (define-key m (kbd "a") #'fatfingererr/runtime-tree-expand)
-    (define-key m (kbd "<left>") #'fatfingererr/runtime-tree-left)
-    (define-key m (kbd "<right>") #'fatfingererr/runtime-tree-right)
+      (define-key m (kbd key) #'my/tree-jump))
+    (define-key m (kbd "0") #'my/tree-fold)
+    (define-key m (kbd "a") #'my/tree-expand)
+    (define-key m (kbd "<left>") #'my/tree-left)
+    (define-key m (kbd "<right>") #'my/tree-right)
     (define-key m (kbd "n") #'forward-line)
     (define-key m (kbd "p") #'previous-line)
-    (define-key m (kbd "g") #'fatfingererr/runtime-tree-refresh)
-    (define-key m (kbd "i") #'fatfingererr/runtime-tree-inspect)
-    (define-key m (kbd "l") #'fatfingererr/runtime-tree-load-skill)
+    (define-key m (kbd "g") #'my/tree-refresh)
+    (define-key m (kbd "i") #'my/tree-inspect)
+    (define-key m (kbd "l") #'my/tree-load-skill)
     m))
 
 ;; Update existing tree buffers on configuration reload, too.
-(define-key fatfingererr/runtime-tree-mode-map (kbd "x") #'fatfingererr/runtime-tree-flow)
-(define-key fatfingererr/runtime-tree-mode-map (kbd "d") #'fatfingererr/runtime-tree-diagnostics)
-(define-key fatfingererr/runtime-tree-mode-map (kbd "f") #'fatfingererr/runtime-tree-full)
-(define-key fatfingererr/runtime-tree-mode-map (kbd "P") #'fatfingererr/runtime-tree-focus)
-(define-key fatfingererr/runtime-tree-mode-map (kbd "/") #'fatfingererr/runtime-tree-project)
-(define-key fatfingererr/runtime-tree-mode-map (kbd "u") #'fatfingererr/runtime-tree-all-projects)
+(define-key my/tree-mode-map (kbd "x") #'my/tree-flow)
+(define-key my/tree-mode-map (kbd "d") #'my/tree-diagnostics)
+(define-key my/tree-mode-map (kbd "f") #'my/tree-full)
+(define-key my/tree-mode-map (kbd "P") #'my/tree-focus)
+(define-key my/tree-mode-map (kbd "/") #'my/tree-project)
+(define-key my/tree-mode-map (kbd "u") #'my/tree-all-projects)
 
-(define-derived-mode fatfingererr/runtime-tree-mode special-mode "Runtime Tractatus"
+(define-derived-mode my/tree-mode special-mode "Runtime Tractatus"
   "Browse a snapshot of the editor's registered knowledge and other bindings."
   (setq-local truncate-lines t)
   (setq-local ffl-tree--open (make-hash-table :test 'equal))
@@ -1103,23 +1101,23 @@ Preserve the recorded event and the chapter seen by its original session."
   "Find the inspector, migrating the original buffer without resetting its state."
   (let ((b (get-buffer ffl-tree--buffer-name))
         (old (get-buffer "*Romacs Runtime Tree*")))
-    (when (and b (not (eq (buffer-local-value 'major-mode b) 'fatfingererr/runtime-tree-mode)))
+    (when (and b (not (eq (buffer-local-value 'major-mode b) 'my/tree-mode)))
       (user-error "Runtime Tractatus buffer name already in use"))
     (when (and (not b) old
-               (eq (buffer-local-value 'major-mode old) 'fatfingererr/runtime-tree-mode))
+               (eq (buffer-local-value 'major-mode old) 'my/tree-mode))
       (with-current-buffer old
         (rename-buffer ffl-tree--buffer-name)
         (setq mode-name "Runtime Tractatus"))
       (setq b old))
     b))
 
-(defun fatfingererr/runtime-tree ()
+(defun my/runtime-tree ()
   "Browse the current Romacs runtime under seven Tractatus headings."
   (interactive)
   (let ((b (ffl-tree--buffer)))
     (pop-to-buffer (or b (get-buffer-create ffl-tree--buffer-name)))
-    (unless b (fatfingererr/runtime-tree-mode))
-    (if (and b (eq ffl-tree--scope 'ai)) (fatfingererr/runtime-tree-refresh)
+    (unless b (my/tree-mode))
+    (if (and b (eq ffl-tree--scope 'ai)) (my/tree-refresh)
       (ffl-tree--switch 'ai))))
 
 (provide 'agent-runtime-tree)

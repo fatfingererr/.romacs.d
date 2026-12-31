@@ -1,32 +1,34 @@
 ;;; agent-plan.el --- Project one step from a shared plan -*- lexical-binding: t; -*-
 
 (require 'cl-lib)
-(defvar fatfingererr/plan--active (make-hash-table :test 'eq))
-(defvar fatfingererr/plan--serial 0)
-(defvar fatfingererr/plan-worker-expanded-functions nil
+(defvar my/plan--active (make-hash-table :test 'eq))
+(defvar my/plan--serial 0)
+(defvar my/plan-expand-hook nil
   "Observers called with a handle and macro name after worker expansion.")
-(cl-defstruct (fatfingererr/plan (:constructor fatfingererr/plan--make))
-  handle source version pending results workers)
+;; The short accessor prefix also leaves room for generated compiler helpers.
+(cl-defstruct (my/plan (:constructor my/plan-make) (:conc-name my/p-))
+  "Active plan with its source version, pending steps, results and worker macros."
+  handle source ver steps result worker)
 
-(defun fatfingererr/plan--lookup (handle &optional stale-ok)
-  (let ((p (gethash (car-safe handle) fatfingererr/plan--active)))
-    (unless (and p (equal handle (fatfingererr/plan-handle p)))
+(defun my/plan--lookup (handle &optional stale-ok)
+  (let ((p (gethash (car-safe handle) my/plan--active)))
+    (unless (and p (equal handle (my/p-handle p)))
       (user-error "Unknown or expired plan"))
-    (unless (or stale-ok (equal (fatfingererr/plan-version p)
-                                (funcall (fatfingererr/plan-source p))))
+    (unless (or stale-ok (equal (my/p-ver p)
+                                (funcall (my/p-source p))))
       (user-error "Source changed. Start a fresh plan"))
     p))
 
-(defun fatfingererr/plan-start (name source steps)
+(defun my/plan-start (name source steps)
   "Register ordered STEPS as (ID TEXT SELECTORS CHECK [STOP]).
 SOURCE returns an immutable version identifier. Each selector is (ID INDEX...)
 for zero-based fields of a previous result. CHECK validates a small result list.
 STOP ends a worker's brief after that step. The next worker can resume by handle."
-  (unless (and name (symbolp name) (not (gethash name fatfingererr/plan--active))
+  (unless (and name (symbolp name) (not (gethash name my/plan--active))
                (functionp source) (consp steps) (proper-list-p steps))
     (user-error "Invalid or active plan name, source or steps"))
   (let ((seen nil) (version (funcall source))
-        (handle (list name (emacs-pid) (cl-incf fatfingererr/plan--serial))))
+        (handle (list name (emacs-pid) (cl-incf my/plan--serial))))
     (unless version (user-error "Missing source version"))
     (dolist (step steps)
       (pcase-let ((`(,id ,text ,needs ,check . ,tail) step))
@@ -38,39 +40,39 @@ STOP ends a worker's brief after that step. The next worker can resume by handle
                                                 (cl-every #'natnump (cdr s)))) needs))
           (user-error "Bad step or forward reference at %s" id))
         (push id seen)))
-    (puthash name (fatfingererr/plan--make
-                   :handle handle :source source :version version
-                   :pending (copy-tree steps) :results nil)
-             fatfingererr/plan--active)
+    (puthash name (my/plan-make
+                   :handle handle :source source :ver version
+                   :steps (copy-tree steps) :result nil)
+             my/plan--active)
     (copy-sequence handle)))
 
-(defun fatfingererr/plan--field (value)
+(defun my/plan--field (value)
   (if (stringp value) (substring-no-properties value) value))
 
-(defun fatfingererr/plan--brief (step results)
+(defun my/plan--brief (step results)
   (when step
-    (append (list (car step) (fatfingererr/plan--field (cadr step)))
+    (append (list (car step) (my/plan--field (cadr step)))
             (mapcar (lambda (spec)
                       (let ((xs (cdr (assq (car spec) results))))
                         (cons (car spec)
                               (mapcar (lambda (n)
                                         (unless (< n (length xs))
                                           (user-error "Missing field %s of %s" n (car spec)))
-                                        (fatfingererr/plan--field (nth n xs)))
+                                        (my/plan--field (nth n xs)))
                                       (cdr spec)))))
                     (nth 2 step)))))
 
-(defun fatfingererr/plan-next (handle)
+(defun my/plan-next (handle)
   "Return just the current question and its requested inputs, or nil."
-  (let ((p (fatfingererr/plan--lookup handle)))
-    (fatfingererr/plan--brief (car (fatfingererr/plan-pending p))
-                              (fatfingererr/plan-results p))))
+  (let ((p (my/plan--lookup handle)))
+    (my/plan--brief (car (my/p-steps p))
+                    (my/p-result p))))
 
-(defun fatfingererr/plan-commit (handle id answer)
+(defun my/plan-commit (handle id answer)
   "Store ANSWER once. Return (ANSWER NEXT), omitting NEXT at a worker boundary.
 Use only small scalar fields. Large objects should stay in the runtime."
-  (let* ((p (fatfingererr/plan--lookup handle))
-         (pending (fatfingererr/plan-pending p))
+  (let* ((p (my/plan--lookup handle))
+         (pending (my/p-steps p))
          (step (car pending)))
     (unless (and step (eq id (car step))) (user-error "Step out of order"))
     (unless (and (proper-list-p answer) (<= (length answer) 64)
@@ -83,28 +85,28 @@ Use only small scalar fields. Large objects should stay in the runtime."
         (when (and (eq (car selector) id)
                    (cl-some (lambda (i) (>= i (length answer))) (cdr selector)))
           (user-error "Missing required field of %s" id))))
-    (let* ((saved (mapcar #'fatfingererr/plan--field answer))
-           (results (cons (cons id saved) (fatfingererr/plan-results p)))
-           (next (fatfingererr/plan--brief (cadr pending) results)))
-      (unless (and (eq p (fatfingererr/plan--lookup handle))
-                   (eq pending (fatfingererr/plan-pending p)))
+    (let* ((saved (mapcar #'my/plan--field answer))
+           (results (cons (cons id saved) (my/p-result p)))
+           (next (my/plan--brief (cadr pending) results)))
+      (unless (and (eq p (my/plan--lookup handle))
+                   (eq pending (my/p-steps p)))
         (user-error "Another worker advanced this plan"))
-      (setf (fatfingererr/plan-results p) results
-            (fatfingererr/plan-pending p) (cdr pending))
+      (setf (my/p-result p) results
+            (my/p-steps p) (cdr pending))
       (list answer (unless (nth 4 step) next)))))
 
-(defun fatfingererr/plan-finish (handle &optional discard)
+(defun my/plan-finish (handle &optional discard)
   "Release HANDLE after completion. DISCARD also permits stale or incomplete plans."
-  (let ((p (fatfingererr/plan--lookup handle discard)))
-    (when (and (fatfingererr/plan-pending p) (not discard))
+  (let ((p (my/plan--lookup handle discard)))
+    (when (and (my/p-steps p) (not discard))
       (user-error "Plan incomplete"))
-    (dolist (worker (fatfingererr/plan-workers p))
+    (dolist (worker (my/p-worker p))
       (when (eq (symbol-function (car worker)) (cdr worker))
         (fmakunbound (car worker))))
-    (remhash (car handle) fatfingererr/plan--active)
-    (length (fatfingererr/plan-results p))))
+    (remhash (car handle) my/plan--active)
+    (length (my/p-result p))))
 
-(defun fatfingererr/plan--aggregate (kind values)
+(defun my/plan--aggregate (kind values)
   (pcase kind
     ((or 'sum 'count) (list values))
     ('distinct (list (hash-table-count values)))
@@ -120,7 +122,7 @@ Use only small scalar fields. Large objects should stay in the runtime."
            (when (> (gethash k values) (gethash best values)) (setq best k)))
          (list best (gethash best values)))))))
 
-(defmacro fatfingererr/plan-fold (each &rest reducers)
+(defmacro my/plan-fold (each &rest reducers)
   "Traverse EACH once with pure REDUCERS. EACH is a row macro taking a body.
 Return flat fields from (sum X), (count TEST), (distinct X), (top K X)
 or (groups K X). Group keys are all numbers or all strings. Rank by sum,
@@ -138,15 +140,15 @@ breaking ties by smallest key. Groups emit sums in ascending key order."
                 ('count `(when ,x (cl-incf ,v)))
                 ('distinct `(puthash ,x t ,v))
                 (_ `(cl-incf (gethash ,x ,v 0) ,(nth 2 r)))) body)
-        (push `(fatfingererr/plan--aggregate ',kind ,v) fields)))
+        (push `(my/plan--aggregate ',kind ,v) fields)))
     `(let ,(nreverse bindings)
        (,each (progn ,@(nreverse body)))
        (append ,@(nreverse fields)))))
 
-(defun fatfingererr/plan--worker (name handle each)
+(defun my/plan--worker (name handle each)
   "Bind a short macro to one plan and one row macro, returning its name."
-  (let* ((p (fatfingererr/plan--lookup handle))
-         (h (copy-sequence (fatfingererr/plan-handle p)))
+  (let* ((p (my/plan--lookup handle))
+         (h (copy-sequence (my/p-handle p)))
          (rows (and each (indirect-function each))))
     (unless name
       ;; Skip even unbound names that another task has already interned.
@@ -159,28 +161,28 @@ breaking ties by smallest key. Groups emit sums in ascending key order."
            (cons 'macro
                  (lambda (id &rest forms)
                    ;; Check ownership here. Commit checks the live source.
-                   (fatfingererr/plan--lookup h t)
+                   (my/plan--lookup h t)
                    (prog1
-                       (list 'fatfingererr/plan-commit (list 'quote (copy-sequence h)) id
+                       (list 'my/plan-commit (list 'quote (copy-sequence h)) id
                              (if (eq (car forms) :values)
                                  (cons 'list (cdr forms))
                                (unless (and rows (macrop each)
                                             (eq rows (indirect-function each)))
                                  (user-error "Missing or changed row macro: %s" each))
-                               (cons 'fatfingererr/plan-fold (cons each forms))))
-                     (run-hook-with-args 'fatfingererr/plan-worker-expanded-functions
+                               (cons 'my/plan-fold (cons each forms))))
+                     (run-hook-with-args 'my/plan-expand-hook
                                          (copy-sequence h) name))))))
       (fset name worker)
-      (push (cons name worker) (fatfingererr/plan-workers p))
+      (push (cons name worker) (my/p-worker p))
       name)))
 
-(defmacro fatfingererr/plan-define (name handle each)
+(defmacro my/plan-define (name handle each)
   "Return a short worker macro for HANDLE. Use nil for a fresh short NAME.
 Keep HANDLE local. The macro captures its value once, even across agents.
 EACH binds fields for plan-fold. Use (NAME ID :values EXPR...) for scalars.
 Use the returned name only in this editor and plan. Recreate after finish."
   (declare (indent 2))
-  `(fatfingererr/plan--worker ',name ,handle ',each))
+  `(my/plan--worker ',name ,handle ',each))
 
 (provide 'agent-plan)
 ;;; agent-plan.el ends here

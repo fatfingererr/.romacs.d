@@ -9,7 +9,7 @@
 ;; url.el, which Romacs's Windows build cannot use yet: install or update the
 ;; cli outside Romacs (another editor's WakaTime plugin does).
 
-(defun fatfingererr/wakatime-skip-update-check (callback)
+(defun my/waka-skip-update (callback)
   "Report no newer wakatime-cli, to CALLBACK, without asking GitHub."
   (funcall callback nil))
 
@@ -20,7 +20,7 @@
   ;; every start.  Skip it until Romacs connects (its Windows build does not
   ;; offer IPv4 sockets yet); the check comes back by itself once it does.
   (unless (featurep 'make-network-process '(:family ipv4))
-    (advice-add 'wakatime-fetch-latest-version :override #'fatfingererr/wakatime-skip-update-check))
+    (advice-add 'wakatime-fetch-latest-version :override #'my/waka-skip-update))
   (global-wakatime-mode 1))
 
 ;;; wakatime.el ends here

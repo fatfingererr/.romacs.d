@@ -11,9 +11,9 @@ operation can stay local. Respect requests that prohibit runtime writes.
 
 <process>
 1. Before analysis, name the goal, alternatives and observations that could
-   change it. Check (fatfingererr/skill-index) and (fatfingererr/runtime-index)
+   change it. Check (my/skill-index) and (my/runtime-index)
    for compatible operations. Reuse a matching contract or declare one with
-   fatfingererr/define-logical-skill. Use a project prefix, explicit types and
+   my/def-logic-skill. Use a project prefix, explicit types and
    capabilities, unique display numbers and backward dependencies. Declare
    formulas as data. Never evaluate source text as a formula.
 2. Pin the actual input after generation or cleaning. Include policy and
@@ -21,7 +21,7 @@ operation can stay local. Respect requests that prohibit runtime writes.
    probe that recomputes the revision from the same sources. Keep paths,
    private records and large payloads out of labels. Open a fresh task with
    logic-open. Use an existing ticket only for an explicit continuation.
-3. Join with the real fatfingererr/runtime-session. One agent can hold a
+3. Join with the real my/runtime-session. One agent can hold a
    single role with multiple capabilities. With multiple agents use distinct
    roles and leases. Never synthesize callers. Use logic-plan and plan-next
    for work that needs coordination.
@@ -44,7 +44,7 @@ the inputs are known and comparable first. Replace the predicate with the
 project operation verified by skill-ref. Choose a fresh task name per run.
 
 ```elisp
-(fatfingererr/define-logical-skill shop-offers 1
+(my/def-logic-skill shop-offers 1
   ((offer promotion) (control promotion) (cap policy))
   ((fits (promotion policy) check) (beats (promotion promotion) check))
   ((analyst check publish))
@@ -53,21 +53,21 @@ project operation verified by skill-ref. Choose a fresh task name per run.
    (candidate "5.1" (and affordable better)))
   (candidate))
 
-(let* ((sid (or fatfingererr/runtime-session (user-error "No project session")))
-       (h (fatfingererr/logic-open 'shop-offers 'shop-review src rev probe))
-       (a (fatfingererr/logic-join h 'analyst sid))
+(let* ((sid (or my/runtime-session (user-error "No project session")))
+       (h (my/logic-open 'shop-offers 'shop-review src rev probe))
+       (a (my/logic-join h 'analyst sid))
        (ok (funcall budget-p cost sales rate)))
-  (fatfingererr/logic-record a "cost" 'affordable 'confirmed
+  (my/logic-record a "cost" 'affordable 'confirmed
                              (if ok 'true 'false) "scenario totals vs policy cap")
-  (fatfingererr/logic-record a "gain" 'better 'confirmed
+  (my/logic-record a "gain" 'better 'confirmed
                              (if (> delta 0) 'true 'false) "contribution vs control")
-  (list h (plist-get (fatfingererr/logic-picture a 'candidate) :claims)))
+  (list h (plist-get (my/logic-picture a 'candidate) :claims)))
 ```
 
 For several scenarios, declare distinct objects and claims. Use the same
 verified rule across them. For a release check, inspect the bundled contract
-with (fatfingererr/logic-skill 'logical-reasoning) and use
-fatfingererr/logic-check-module-v1 on the full matching Elisp buffer.
+with (my/logic-skill 'logical-reasoning) and use
+my/logic-check-v1 on the full matching Elisp buffer.
 </example>
 
 <lifecycle>

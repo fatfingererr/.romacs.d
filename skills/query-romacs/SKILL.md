@@ -13,7 +13,7 @@ small plist, list of rows or scalar. Re-query when the answer can change.
 Keep only reusable, project-independent code in .romacs.d. Put checkout-specific
 rules, paths, commands and examples under ROOT/.romacs/ or in project guidance.
 For every Git project, before creating or updating local helpers, read the
-romacs-git skill and run `(fatfingererr/project-local-init root)` through
+romacs-git skill and run `(my/project-init root)` through
 romacs_eval with the absolute authorized worktree root. Require `:ignored t`.
 If blocked, report the reason. Never stage that directory or modify shared
 ignore rules. A read-only inspection needs no initialization or writes.
@@ -23,13 +23,13 @@ checkout code. Keep project commands out of the global runtime registry.
 </project_local>
 
 <runtime_reuse>
-For reusable rules and calculations, read (fatfingererr/agent-skill 'domain-logic)
-and check (fatfingererr/skill-index) in the project session. Use typed operations
+For reusable rules and calculations, read (my/agent-skill 'domain-logic)
+and check (my/skill-index) in the project session. Use typed operations
 on actual task inputs. Keep generic plumbing and one-off reads local.
 
 Recognize a decision from the work itself. When comparing scenarios, auditing
 records, simulating policies or recommending an option from data, also read
-(fatfingererr/agent-skill 'logical-reasoning) before choosing tools. Fetch both
+(my/agent-skill 'logical-reasoning) before choosing tools. Fetch both
 skills and the index in one call when appropriate. Define the objects, checks
 and goal, open a world for the input snapshot, record measured evidence and
 read the goal picture before reporting. Apply this even when a script handles
@@ -45,13 +45,13 @@ in the target buffer. Recheck paths and ticks. Inspect startup code selectively.
 Filter and aggregate locally. Return only requested fields, counts and errors.
 Verify authorized edits in the same call when safe. Keep reviews independent.
 
-Check (fatfingererr/runtime-index) before defining a helper. For an external
-worktree use (fatfingererr/runtime-run 'project-git root). For visible file
-names use (fatfingererr/runtime-run 'project-files root "docs/" 3). Pass the
+Check (my/runtime-index) before defining a helper. For an external
+worktree use (my/runtime-run 'project-git root). For visible file
+names use (my/runtime-run 'project-files root "docs/" 3). Pass the
 prior :handle last to require a fresh match. Return just needed :result fields.
 Keep one-offs local. Consider runtime-register only for shared, project-independent read-only reports. Never turn
 history into code or cache writes. For handoffs the planner reads
-(fatfingererr/agent-skill 'manage-romacs-plan) once. Send minimal worker briefs.
+(my/agent-skill 'manage-romacs-plan) once. Send minimal worker briefs.
 Use logical-reasoning for release gates and versioned evidence as well.
 Use plan-define for scoped workers. The AI runtime tree records attributed
 declarations and uses automatically.
@@ -70,7 +70,7 @@ with its absolute path. The selected buffer may be the agent chat.
 
 ```elisp
 (when-let* ((b (get-buffer "example.el")))
-  (fatfingererr/agent-context b))
+  (my/agent-context b))
 ```
 
 The optional second argument is a position. Check :file, :mode, :modified,
@@ -80,11 +80,11 @@ with-current-buffer and query those fields directly.
 </quick_start>
 
 <routing>
-- Before scripting a project inventory, use `(plist-get (fatfingererr/runtime-run 'project-files root "docs/" 3) :result)`. For filenames under one folder use `directory-files`. For a binary comparison use `insert-file-contents-literally` in temporary unibyte buffers and compare hashes. Read JSON with `json-parse-buffer` in the visiting buffer or a temporary buffer.
-- For explicit source files use `(fatfingererr/agent-source-search "install" (expand-file-name "README.md" root) 3)`. It prefers visiting buffers including unsaved edits. Directory recursion is Elisp-only. Inspect :skipped for large files. Use agent-file-query for Elisp references and calls.
-- For complete project inputs use `(fatfingererr/project-read root "README.md" #'buffer-size)` for :value, :source, :modified and :sha256. For an authorized external check use `(fatfingererr/project-check root "cmake" '("--version"))`. Check :unsaved, :status and :summary. Commands can write files, so keep them out of read-only reports.
-- For filenames in a known directory use `(directory-files (expand-file-name "lisp" fatfingererr/config-directory) nil "module\\|key")`. For the canonical workspace path use `(file-truename fatfingererr/config-directory)`.
-- For a command you would run with rg (including `rg --files`), read `(fatfingererr/agent-skill 'romacs-commands)` through romacs_eval. Use `fatfingererr/agent-rg` for rg-specific file selection or disk searches. Use `fatfingererr/agent-source-search` for Elisp searches that should see unsaved edits.
+- Before scripting a project inventory, use `(plist-get (my/runtime-run 'project-files root "docs/" 3) :result)`. For filenames under one folder use `directory-files`. For a binary comparison use `insert-file-contents-literally` in temporary unibyte buffers and compare hashes. Read JSON with `json-parse-buffer` in the visiting buffer or a temporary buffer.
+- For explicit source files use `(my/agent-search "install" (expand-file-name "README.md" root) 3)`. It prefers visiting buffers including unsaved edits. Directory recursion is Elisp-only. Inspect :skipped for large files. Use agent-file-query for Elisp references and calls.
+- For complete project inputs use `(my/project-read root "README.md" #'buffer-size)` for :value, :source, :modified and :sha256. For an authorized external check use `(my/project-check root "cmake" '("--version"))`. Check :unsaved, :status and :summary. Commands can write files, so keep them out of read-only reports.
+- For filenames in a known directory use `(directory-files (expand-file-name "lisp" my/config-directory) nil "module\\|key")`. For the canonical workspace path use `(file-truename my/config-directory)`.
+- For a command you would run with rg (including `rg --files`), read `(my/agent-skill 'romacs-commands)` through romacs_eval. Use `my/agent-rg` for rg-specific file selection or disk searches. Use `my/agent-search` for Elisp searches that should see unsaved edits.
 - For location, use agent-context. :forms gives up to eight enclosing Lisp
   forms (head start end definition-name). Check :in, :depth and nil ends.
   For meaning or impact, follow elisp_queries below. A list head alone is
@@ -93,7 +93,7 @@ with-current-buffer and query those fields directly.
   rows. If :languages lists several, select the relevant existing parser
   from treesit-parser-list. Keep node objects in Elisp. For nil or narrowed
   syntax, use the accessible range and report uncertainty where it matters.
-- For live behavior use (fatfingererr/agent-symbol "buffer-name") inside
+- For live behavior use (my/agent-symbol "buffer-name") inside
   with-current-buffer for the intended buffer. If unavailable,
   use intern-soft, fboundp, autoloadp and symbol-file. A primitive's declared
   effect excludes argument evaluation and callbacks. Missing means unknown.
@@ -129,15 +129,15 @@ archive settings, socket support and library resolution. For example:
       :library (locate-library "wttrin")
       :curl (or (executable-find "curl.exe") (executable-find "curl")))
 
-(fatfingererr/agent-source-search
+(my/agent-search
  "package-archives\\|:vc"
- (expand-file-name "lisp" fatfingererr/config-directory) 12)
+ (expand-file-name "lisp" my/config-directory) 12)
 ```
 
 Check a known initialization file with
-`(fatfingererr/agent-file-query (expand-file-name "init.el" fatfingererr/config-directory) 'references "fatfingererr/modules")`.
+`(my/agent-file-query (expand-file-name "init.el" my/config-directory) 'references "my/modules")`.
 For a resolved package source, use `agent-source-search` for headers or
-`(fatfingererr/agent-file-query (locate-library "wttrin") 'calls "wttrin--fetch-url")`
+`(my/agent-file-query (locate-library "wttrin") 'calls "wttrin--fetch-url")`
 to inspect its network implementation. These queries report whether they
 read a visiting buffer or disk. For directory listings use `directory-files`.
 For a known plain-text file such as .gitignore, check `get-file-buffer` first
@@ -155,7 +155,7 @@ directory. The result includes absolute paths, line numbers, source kind
 and short excerpts. Check :more and :skipped before drawing conclusions.
 
 ```elisp
-(fatfingererr/agent-source-search
+(my/agent-search
  "romacs-agent-log-thinking-display\\|romacs-agent-log-output-lines"
  (expand-file-name "agents" lisp-directory) 12)
 ```
@@ -167,9 +167,9 @@ actual buffer-local value when diagnosing live display behavior.
 Choose one view. Use the actual file, buffer and symbol names.
 
 ```elisp
-(fatfingererr/agent-query "example.el" 'at)
-(fatfingererr/agent-file-query
- (expand-file-name "lisp/agent-context.el" fatfingererr/config-directory)
+(my/agent-query "example.el" 'at)
+(my/agent-file-query
+ (expand-file-name "lisp/agent-context.el" my/config-directory)
  'links "add-hook")
 ```
 
@@ -198,13 +198,13 @@ Keep the nested :roots and qr-el-node objects in Romacs. Return just the
 selected facts.
 
 ```elisp
-(let* ((ast (fatfingererr/agent-ast "example.el"))
-       (defs (fatfingererr/agent-select ast 'definitions "example"))
+(let* ((ast (my/agent-ast "example.el"))
+       (defs (my/agent-select ast 'definitions "example"))
        (pos (caar (plist-get defs :rows))))
   (list :tick (plist-get ast :tick) :definitions (plist-get defs :total)
         :diagnostics (plist-get defs :diagnostics) :stopped (plist-get ast :stopped)
         :uses (when (and pos (= 1 (plist-get defs :total)))
-                (plist-get (fatfingererr/agent-select ast 'references pos) :total))))
+                (plist-get (my/agent-select ast 'references pos) :total))))
 ```
 
 Read :columns with :rows. Parent and binding are source positions. Names
@@ -225,17 +225,17 @@ State when outer bindings are unavailable.
 
 <windows_queries>
 Read selected fields from a local WMI class in the default `root/cimv2`
-namespace with `fatfingererr/agent-wmi-query`. It returns a list of alists.
+namespace with `my/agent-wmi-query`. It returns a list of alists.
 
 ```elisp
-(fatfingererr/agent-wmi-query
+(my/agent-wmi-query
  "Win32_OperatingSystem" '("TotalVisibleMemorySize" "FreePhysicalMemory"))
 ```
 
 For a Windows system-monitor provider check, use
-`(mapcar #'fatfingererr/agent-windows-counter-count '(cpu memory network))`.
-For current readings, call `(fatfingererr/system-metrics 'cpu)` or
-`(fatfingererr/system-metrics 'memory)`. Call it without an argument for
+`(mapcar #'my/win-counter-count '(cpu memory network))`.
+For current readings, call `(my/system-metrics 'cpu)` or
+`(my/system-metrics 'memory)`. Call it without an argument for
 CPU, memory, network and disks in one timestamped snapshot. The same data
 feeds the live *System Monitor* buffer.
 </windows_queries>

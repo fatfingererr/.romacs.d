@@ -34,7 +34,7 @@ one observation attempt, independent of message and turn IDs.
 
 ## The thirteen steps
 
-1. Read `(fatfingererr/agent-skill 'logical-reasoning)` and inspect `logic-skill`.
+1. Read `(my/agent-skill 'logical-reasoning)` and inspect `logic-skill`.
 2. Select a unique task, source identity and revision. Call `logic-open`.
 3. Bind the contract's object names to the intended resource through its verifier.
 4. Join a role, query existing events and fetch a compatible publication if available.
@@ -58,26 +58,26 @@ its current digest. Reject a dead or narrowed buffer.
 ```elisp
 (with-temp-buffer
   (insert-file-contents
-   (expand-file-name "lisp/agent-plan.el" fatfingererr/config-directory))
+   (expand-file-name "lisp/agent-plan.el" my/config-directory))
   (let* ((rev (secure-hash 'sha256 (current-buffer)))
-         (h (fatfingererr/logic-open 'logical-reasoning 'sample-review
+         (h (my/logic-open 'logical-reasoning 'sample-review
                                       "config/lisp/agent-plan.el" rev)))
     (unwind-protect
-        (let* ((a (fatfingererr/logic-join h 'a "test-session"))
-               (b (fatfingererr/logic-join h 'b "review-session"))
-               (c (fatfingererr/logic-join h 'c "decision-session"))
-               (p (fatfingererr/logic-plan
+        (let* ((a (my/logic-join h 'a "test-session"))
+               (b (my/logic-join h 'b "review-session"))
+               (c (my/logic-join h 'c "decision-session"))
+               (p (my/logic-plan
                    h '((1 "Balance" nil consp t) (2 "API" nil consp t)
                        (3 "Decide" ((1 0) (2 0)) consp)))))
-          (fatfingererr/plan-commit
-           p 1 (list (fatfingererr/logic-check-module-v1 a "parse" 'syntax)))
-          (fatfingererr/plan-commit
-           p 2 (list (fatfingererr/logic-check-module-v1 b "api" 'surface)))
-          (let ((pic (fatfingererr/logic-picture c 'ready)))
-            (fatfingererr/plan-commit p 3 (list (plist-get pic :revision)))
-            (fatfingererr/logic-publish c)
+          (my/plan-commit
+           p 1 (list (my/logic-check-v1 a "parse" 'syntax)))
+          (my/plan-commit
+           p 2 (list (my/logic-check-v1 b "api" 'surface)))
+          (let ((pic (my/logic-picture c 'ready)))
+            (my/plan-commit p 3 (list (plist-get pic :revision)))
+            (my/logic-publish c)
             pic))
-      (fatfingererr/logic-close h))))
+      (my/logic-close h))))
 ```
 
 The example returns a detached picture. Its publication expires during
@@ -87,14 +87,14 @@ finish or the owner cancels. Never infer the current generation by name.
 
 ## API contracts
 
-Every abbreviated name below starts with `fatfingererr/logic-`.
+Every abbreviated name below starts with `my/logic-`.
 Text identifiers are nonblank single-line strings of up to 256 characters.
 
 | Operation | Return and failure behavior |
 |---|---|
 | `open skill task source revision &optional probe` | Fresh ticket. Rejects active names or a probe mismatch. Probe takes no arguments. |
 | `join ticket role session` | Lease. Repeating the same binding succeeds. Neither a role nor a session can be reassigned within a generation. |
-| `plan ticket steps` | One attached plan handle. Use existing `fatfingererr/plan-define` for a scoped worker macro when a trusted row iterator exists. |
+| `plan ticket steps` | One attached plan handle. Use existing `my/plan-define` for a scoped worker macro when a trusted row iterator exists. |
 | `record lease event id kind truth ref` | Affected IDs in dependency order or `duplicate`. The role must have the relation's capability. Kind is `hypothesis`, `observation` or `confirmed`. |
 | `picture lease &rest ids`, `evidence lease id` | Detached claims or direct and supporting events. Omitting IDs returns all claims. |
 | `publish lease &rest ids`, `reuse lease handle` | A replacement publication handle or a checked detached picture. Default publication contains the goals. |

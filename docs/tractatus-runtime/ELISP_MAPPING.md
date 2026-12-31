@@ -39,7 +39,7 @@ grammar and one local verifier currently need no class hierarchy.
 A quoted S-expression represents a possible proposition. Quasiquotation
 can construct a trusted declaration. Do not interpolate untrusted reader
 text. The formula tree is distinct from the AST of the program under review.
-`fatfingererr/agent-ast` parses the latter, and `agent-select` projects a
+`my/agent-ast` parses the latter, and `agent-select` projects a
 bounded view without executing the inspected definitions.
 
 Lexical binding keeps a plan's source closure attached to its original
@@ -49,11 +49,11 @@ plan work inside a small scope. Avoid globals with ambiguous names. Verify
 the owner and revision before following any external handle.
 
 ```elisp
-(let* ((h (fatfingererr/logic-open 'logical-reasoning 'example "fixture" "r1"))
-       (a (fatfingererr/logic-join h 'a "observer")))
+(let* ((h (my/logic-open 'logical-reasoning 'example "fixture" "r1"))
+       (a (my/logic-join h 'a "observer")))
   (unwind-protect
-      (fatfingererr/logic-picture a 'syntax)
-    (fatfingererr/logic-close h)))
+      (my/logic-picture a 'syntax)
+    (my/logic-close h)))
 ```
 
 `cl-labels` supports recursive local visitors as in the AST implementation.

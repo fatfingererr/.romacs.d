@@ -1,6 +1,6 @@
 ;;; window.el --- Splitting and selecting windows  -*- lexical-binding: t; -*-
 
-(defun fatfingererr/select-numbered-window (number &optional resize)
+(defun my/window-select (number &optional resize)
   "Select window NUMBER (starting at 1) and enter resizing when RESIZE is set."
   (let* ((frame (selected-frame))
          (windows (window-list frame 'no-minibuffer (frame-first-window frame)))
@@ -8,59 +8,60 @@
     (if window
         (progn
           (select-window window)
-          (when resize (fatfingererr/window-resize-repeat)))
+          (when resize (my/win-resize-repeat)))
       (user-error "No window %d in this frame" number))))
 
-(defvar fatfingererr/window-resize-exit nil
+(defvar my/win-resize-exit nil
   "Function that exits the current window resizing map.")
 
-(defun fatfingererr/window-resize-repeat ()
+(defun my/win-resize-repeat ()
   "Read repeated window size adjustments."
-  (unless fatfingererr/window-resize-exit
-    (setq fatfingererr/window-resize-exit
+  (unless my/win-resize-exit
+    (setq my/win-resize-exit
           (set-transient-map
            (define-keymap
-             "[" #'fatfingererr/window-widen
-             "]" #'fatfingererr/window-narrow
-             "{" #'fatfingererr/window-heighten
-             "}" #'fatfingererr/window-shorten
-             "q" (lambda () (interactive) (funcall fatfingererr/window-resize-exit)))
-           t (lambda () (setq fatfingererr/window-resize-exit nil))
+             "[" #'my/window-widen
+             "]" #'my/window-narrow
+             "{" #'my/window-heighten
+             "}" #'my/window-shorten
+             "q" (lambda () (interactive) (funcall my/win-resize-exit)))
+           t (lambda () (setq my/win-resize-exit nil))
            "Resize window: [ wider  ] narrower  { taller  } shorter  q exit"))))
 
-(defun fatfingererr/window-adjust-size (delta horizontal)
+(defun my/window-adjust (delta horizontal)
+  "Resize the selected window by DELTA columns if HORIZONTAL, or lines otherwise."
   (let ((window (selected-window)))
     (if (not (zerop (window-resizable window delta horizontal)))
         (window-resize window delta horizontal)
       (message "Window cannot resize further in that direction")))
-  (fatfingererr/window-resize-repeat))
+  (my/win-resize-repeat))
 
-(defun fatfingererr/window-narrow ()
+(defun my/window-narrow ()
   "Shrink the selected window horizontally."
   (interactive)
-  (fatfingererr/window-adjust-size -1 t))
+  (my/window-adjust -1 t))
 
-(defun fatfingererr/window-widen ()
+(defun my/window-widen ()
   "Enlarge the selected window horizontally."
   (interactive)
-  (fatfingererr/window-adjust-size 1 t))
+  (my/window-adjust 1 t))
 
-(defun fatfingererr/window-shorten ()
+(defun my/window-shorten ()
   "Shrink the selected window vertically."
   (interactive)
-  (fatfingererr/window-adjust-size -1 nil))
+  (my/window-adjust -1 nil))
 
-(defun fatfingererr/window-heighten ()
+(defun my/window-heighten ()
   "Enlarge the selected window vertically."
   (interactive)
-  (fatfingererr/window-adjust-size 1 nil))
+  (my/window-adjust 1 nil))
 
-(defun fatfingererr/split-window-below-and-focus ()
+(defun my/split-below-focus ()
   "Split the selected window in two, one above the other, and select the new one."
   (interactive)
   (select-window (split-window-below)))
 
-(defun fatfingererr/split-window-right-and-focus ()
+(defun my/split-right-focus ()
   "Split the selected window in two, side by side, and select the new one."
   (interactive)
   (select-window (split-window-right)))

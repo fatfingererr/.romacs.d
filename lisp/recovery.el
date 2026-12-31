@@ -1,6 +1,6 @@
 ;;; recovery.el --- Crash checkpoint instructions -*- lexical-binding: t; -*-
 
-(defun fatfingererr/checkpoint-record-instructions (record)
+(defun my/ckpt-record-help (record)
   "Describe the next step for a checkpoint recovery RECORD."
   (let* ((name (plist-get record :buffer))
          (destination (plist-get record :into))
@@ -23,12 +23,12 @@
      (t
       (format "%s：用 M-x romacs-checkpoint-report 查看還原結果。" name)))))
 
-(defun fatfingererr/checkpoint-summary (summary results)
+(defun my/ckpt-summary (summary results)
   "Append buffer names and next steps to a checkpoint warning SUMMARY."
   (if (cdr summary)
       (let ((instructions
              (mapcan (lambda (result)
-                       (mapcar #'fatfingererr/checkpoint-record-instructions
+                       (mapcar #'my/ckpt-record-help
                                (plist-get result :records)))
                      results)))
         (cons (concat (car summary)
@@ -44,10 +44,10 @@
     ;; The original summary receives RESULTS, so pass both it and its return
     ;; value to the formatter.
     (advice-add 'romacs-checkpoint--summary :around
-                #'fatfingererr/checkpoint-summary-with-instructions)))
+                #'my/ckpt-summary-help)))
 
-(defun fatfingererr/checkpoint-summary-with-instructions (original results)
+(defun my/ckpt-summary-help (original results)
   "Call ORIGINAL on RESULTS and add recovery instructions."
-  (fatfingererr/checkpoint-summary (funcall original results) results))
+  (my/ckpt-summary (funcall original results) results))
 
 ;;; recovery.el ends here

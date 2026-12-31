@@ -5,7 +5,7 @@
 ;; Named snippets.el, not yasnippet.el: a file named after the package can set
 ;; off `eval-after-load' forms keyed on the package's file name.
 
-(defun fatfingererr/yas-in-agent-composer ()
+(defun my/yas-agent-input ()
   "Turn on yasnippet in an agent chat's composer.
 `yas-global-mode' passes over buffers whose name starts with a space
 \(`yas-temp-buffer-p'), and the composer's is \" *agent-composer:ID*\"."
@@ -14,15 +14,15 @@
 (use-package yasnippet
   :vc (:url "https://github.com/joaotavora/yasnippet")
   :config
-  (setq yas-snippet-dirs (list (expand-file-name "snippets" fatfingererr/config-directory)))
+  (setq yas-snippet-dirs (list (expand-file-name "snippets" my/config-directory)))
   (yas-global-mode 1)
   ;; Prompt snippets live in snippets/romacs-agent-composer-mode/.
-  (add-hook 'romacs-agent-composer-mode-hook #'fatfingererr/yas-in-agent-composer)
+  (add-hook 'romacs-agent-composer-mode-hook #'my/yas-agent-input)
   ;; The hook reaches composers made from now on; turn it on in those already
   ;; open too, so a reload (M-m f e R) reaches running chats.
   (dolist (buffer (buffer-list))
     (with-current-buffer buffer
       (when (derived-mode-p 'romacs-agent-composer-mode)
-        (fatfingererr/yas-in-agent-composer)))))
+        (my/yas-agent-input)))))
 
 ;;; snippets.el ends here

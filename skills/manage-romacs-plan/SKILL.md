@@ -14,19 +14,19 @@ Here the fixture is immutable. In real work use a verified row macro.
 ```elisp
 (when (fboundp 'demo-each) (user-error "Choose a fresh row macro"))
 (defmacro demo-each (body) `(dolist (amt '(3 4 5)) ,body))
-(let* ((h (fatfingererr/plan-start
+(let* ((h (my/plan-start
            'demo (lambda () "v1")
            '((1 "Count and sum" nil
                 (lambda (xs) (and (= (length xs) 2) (cl-every #'integerp xs))) t)
              (2 "Double the sum" ((1 1))
                 (lambda (xs) (and (= (length xs) 1) (integerp (car xs))))))))
-       (op (fatfingererr/plan-define nil h demo-each)))
-  (list h op (fatfingererr/plan-next h)))
+       (op (my/plan-define nil h demo-each)))
+  (list h op (my/plan-next h)))
 ```
 </quick_start>
 
 <process>
-Check (fatfingererr/runtime-index) before creating a worker. Prefer an existing
+Check (my/runtime-index) before creating a worker. Prefer an existing
 read-only report. Pass root and the full expected handle for project-git or
 project-files. Replan on a stale source. Use runtime-publish and runtime-fetch
 with a fresh revision for other shared snapshots. Keep one-offs local.
@@ -46,7 +46,7 @@ highest sum and its sum, and (groups K X) for sums in key order.
 After an uncertain call check plan-next before retrying. Discard stale plans.
 Finish releases owned aliases. Get a fresh alias for each new plan.
 Separate the domain rule from the worker alias. For repeated decisions read
-(fatfingererr/agent-skill 'domain-logic), check (fatfingererr/skill-index)
+(my/agent-skill 'domain-logic), check (my/skill-index)
 and define the missing operation once. Pass its project, name and generation.
 Workers verify the generation and invoke the operation on fresh inputs.
 Expansion alone never confirms a step.

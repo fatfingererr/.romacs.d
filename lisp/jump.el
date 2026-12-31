@@ -2,11 +2,11 @@
 
 (require 'seq)
 
-(defun fatfingererr/rebuild-config-tags ()
+(defun my/rebuild-tags ()
   "Recursively index source files in the Romacs repository with etags.
 Include tracked and unignored new files, and write TAGS at the root."
   (interactive)
-  (let* ((default-directory fatfingererr/config-directory)
+  (let* ((default-directory my/config-directory)
          (etags (or (executable-find "etags")
                     (user-error "Cannot find etags on exec-path")))
          (files
@@ -39,7 +39,7 @@ Include tracked and unignored new files, and write TAGS at the root."
 
 ;; For C++ sources that define members as `Class::name(...)'.
 
-(defun fatfingererr/goto-define ()
+(defun my/goto-define ()
   "On a `Class::name(' line, jump to the first place NAME occurs in the buffer."
   (interactive)
   (beginning-of-line)
@@ -49,18 +49,18 @@ Include tracked and unignored new files, and write TAGS at the root."
     (search-forward name)
     (recenter-top-bottom)))
 
-(defun fatfingererr/goto-function-line ()
+(defun my/goto-fn-line ()
   "Jump back to the previous `::' line, the definition point is in."
   (interactive)
   (search-backward "::"))
 
-(defun fatfingererr/quick-goto-define ()
+(defun my/quick-goto-define ()
   "From inside a definition, jump to where its name is first used."
   (interactive)
-  (fatfingererr/goto-function-line)
-  (fatfingererr/goto-define))
+  (my/goto-fn-line)
+  (my/goto-define))
 
-(defun fatfingererr/goto-function ()
+(defun my/goto-function ()
   "On a declaration `TYPE name(', jump to its last `::name' definition."
   (interactive)
   (back-to-indentation)

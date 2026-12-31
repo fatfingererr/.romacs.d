@@ -7,7 +7,7 @@ guide. The declaration takes literal data. Each task supplies its own source,
 revision, role bindings and evidence.
 
 ```elisp
-(fatfingererr/define-logical-skill logical-reasoning 1
+(my/def-logic-skill logical-reasoning 1
   ((module elisp-file) (api interface))
   ((balanced (elisp-file) test) (exports (elisp-file interface) review))
   ((a test) (b review) (c publish))
@@ -20,15 +20,15 @@ revision, role bindings and evidence.
 ```
 
 The [actual skill](../../skills/logical-reasoning/skill.el) also provides
-`fatfingererr/logic-check-module-v1`. It binds `module` to the full buffer
-identified by the task digest and `api` to `fatfingererr/plan-commit`.
+`my/logic-check-v1`. It binds `module` to the full buffer
+identified by the task digest and `api` to `my/plan-commit`.
 The core treats object names as ground terms. Adding a different API
 requires a different contract or version with a matching verifier.
 
 ## Grammar
 
 ```text
-declaration = (fatfingererr/define-logical-skill name version
+declaration = (my/def-logic-skill name version
                (object+) (relation+) (role+) (claim+) (goal+))
 object      = (id sort)
 relation    = (id (sort+) capability)
@@ -62,10 +62,10 @@ decimal     = string matching [1-7](\.[0-9]+)?
 
 ```elisp
 (macroexpand
- '(fatfingererr/define-logical-skill sample 1
+ '(my/def-logic-skill sample 1
     ((o file)) ((exists (file) see)) ((r see publish))
     ((p "2" (fact exists o))) (p)))
-;; => (fatfingererr/logic-register 'sample '1 '((o file))
+;; => (my/logic-register 'sample '1 '((o file))
 ;;       '((exists (file) see)) '((r see publish))
 ;;       '((p "2" (fact exists o))) '(p))
 ```
@@ -76,7 +76,7 @@ installs a private copy. The return value is the skill name. Changed data
 requires a strictly higher version. An identical install is idempotent.
 A task retains its original contract until closed, even after an upgrade.
 
-`(fatfingererr/logic-skill 'logical-reasoning)` returns a detached plist with
+`(my/logic-skill 'logical-reasoning)` returns a detached plist with
 `:name :version :objects :relations :agents :claims :goals :deps`. A missing
 entry triggers an explicit file lookup in `ffl--files`. Supplying `t` as
 the second argument reloads the file in a temporary registry and checks
@@ -107,9 +107,9 @@ available in the current image without a file.
 ## Formula API and trust
 
 ```elisp
-(fatfingererr/logic-eval '(implies a b) '((a . true) (b . false)))
+(my/logic-eval '(implies a b) '((a . true) (b . false)))
 ;; => false
-(fatfingererr/logic-table '(N a b))
+(my/logic-table '(N a b))
 ;; => ((a b result) ((false false true) (false true false)
 ;;                   (true false false) (true true false)))
 ```

@@ -1,6 +1,6 @@
 ;;; weather.el --- Weather forecasts  -*- lexical-binding: t; -*-
 
-(let ((sources (expand-file-name ".eask" fatfingererr/config-directory)))
+(let ((sources (expand-file-name ".eask" my/config-directory)))
   (dolist (package '("wttrin" "xterm-color"))
     (let ((directory (expand-file-name package sources)))
       (when (file-directory-p directory)
@@ -9,7 +9,7 @@
 (when (locate-library "wttrin")
   (autoload 'wttrin "wttrin" "Show the weather forecast." t))
 
-(defun fatfingererr/wttrin-fetch-with-curl (url callback)
+(defun my/wttrin-curl (url callback)
   "Fetch URL with curl and pass the weather response to CALLBACK."
   (let ((curl (or (executable-find "curl.exe") (executable-find "curl")))
         (coding-system-for-read 'utf-8))
@@ -29,9 +29,9 @@
 
 (unless (featurep 'make-network-process '(:family ipv4))
   (with-eval-after-load 'wttrin
-    (advice-add 'wttrin--fetch-url :override #'fatfingererr/wttrin-fetch-with-curl)))
+    (advice-add 'wttrin--fetch-url :override #'my/wttrin-curl)))
 
-(defun fatfingererr/wttrin-display-in-place (display-weather &rest args)
+(defun my/wttrin-display (display-weather &rest args)
   "Render a completed weather query without selecting its window."
   (let ((weather-buffer (get-buffer "*wttr.in*"))
         (switch-buffer (symbol-function 'switch-to-buffer)))
@@ -46,14 +46,14 @@
 
 (with-eval-after-load 'wttrin
   (require 'cl-lib)
-  (advice-add 'wttrin--display-weather :around #'fatfingererr/wttrin-display-in-place)
+  (advice-add 'wttrin--display-weather :around #'my/wttrin-display)
   (dolist (location '("Xindian District, New Taipei, Taiwan" "Taipei, Taiwan"))
     (add-to-list 'wttrin-default-locations location)))
 
-(defvar-local fatfingererr/weather-taiwan-request nil
+(defvar-local my/weather-tw-fetch nil
   "Identify the latest forecast request for this buffer.")
 
-(defun fatfingererr/weather-taiwan ()
+(defun my/weather-taiwan ()
   "Show today's weather for Xindian and Taipei City together."
   (interactive)
   (require 'wttrin)
@@ -72,7 +72,7 @@
     (with-current-buffer buffer
       (special-mode)
       (text-scale-set -1)
-      (setq fatfingererr/weather-taiwan-request request))
+      (setq my/weather-tw-fetch request))
     (switch-to-buffer buffer)
     (funcall render)
     (let ((wttrin-display-options "1Fq"))
@@ -83,7 +83,7 @@
           (lambda (raw &optional error-message)
             (when (and (buffer-live-p buffer)
                        (eq request (buffer-local-value
-                                    'fatfingererr/weather-taiwan-request buffer)))
+                                    'my/weather-tw-fetch buffer)))
               (setcdr row
                       (if (wttrin--validate-weather-data raw)
                           (with-current-buffer buffer
@@ -98,4 +98,4 @@
        rows '("Xindian District, New Taipei, Taiwan" "Taipei, Taiwan")))))
 
 (when (locate-library "wttrin")
-  (add-hook 'emacs-startup-hook #'fatfingererr/weather-taiwan t))
+  (add-hook 'emacs-startup-hook #'my/weather-taiwan t))

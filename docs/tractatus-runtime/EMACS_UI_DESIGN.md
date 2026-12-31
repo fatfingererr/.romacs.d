@@ -3,7 +3,7 @@
 ## Runtime tree
 
 Reload the configuration with `M-m f e R`. Open the tree with `M-m f e t`
-or `M-x fatfingererr/runtime-tree`. The buffer is `*Romacs Runtime Tractatus*`.
+or `M-x my/runtime-tree`. The buffer is `*Romacs Runtime Tractatus*`.
 The seven chapters organize the account of a project. Evidence and dependency
 edges determine what follows from observations. The tree works without an active task.
 The default view groups declared domain work by the seven chapters. Press `a`
@@ -38,7 +38,7 @@ entire editor. Returning to the AI tree restores the selection.
 
 Chapter rows show the number, title and item count. Group labels put the
 type first. Definitions keep their types in parentheses and use the bold
-`fatfingererr/runtime-tree-definition` face inherited from `font-lock-type-face`.
+`my/tree-definition` face inherited from `font-lock-type-face`.
 
 Both business projections read explicit project operations, logical contracts,
 their worlds and claims, and named plans and workers. They never read tool
@@ -73,7 +73,7 @@ Attribution depends on the synchronous call context. It cannot identify
 every indirect access to the configuration.
 
 ```elisp
-(fatfingererr/define-skill-function shop-eligible-p defrule (gross refund threshold)
+(my/def-skill-fn shop-eligible-p defrule (gross refund threshold)
   "Qualify when net spend reaches the reward threshold"
   (>= (- gross refund) threshold))
 (shop-eligible-p 1200 200 1000)
@@ -103,14 +103,14 @@ Expand it to inspect parameter names, creator and subsequent use.
 | 6 General form | `defworkflow`, `defaction`, `defgoal`, plan workers |
 | 7 Limits | `deflimit`, `defcapability`, unresolved claims |
 
-Use `fatfingererr/define-skill-macro` with the same syntax for actual domain
+Use `my/def-skill-macro` with the same syntax for actual domain
 syntax. Original chapter names still work. Typed definitions require a
 one-line public purpose of at most 120 characters. Roles label behavior.
 For verified claims, use `define-logical-skill` and record evidence. Macro
 expansion and successful function return have independent event types.
 
-`fatfingererr/skill-index` returns live definitions in the current caller's
-project. `fatfingererr/skill-ref` checks a handed-off name and generation.
+`my/skill-index` returns live definitions in the current caller's
+project. `my/skill-ref` checks a handed-off name and generation.
 Verify the same editor first. Names occupy the editor's Lisp namespace, so
 use unique project prefixes. Rebinding retires the previous definition.
 The registry uses weak function keys. Active registrations survive event
@@ -150,10 +150,10 @@ handle fails on change. An unpinned request can build a replacement.
 
 ```elisp
 ;; Use the current external project's absolute directory as root.
-(let* ((r (fatfingererr/runtime-run 'project-files root "docs/" 0))
+(let* ((r (my/runtime-run 'project-files root "docs/" 0))
        (h (plist-get r :handle)))
-  (plist-get (fatfingererr/runtime-run 'project-files root "docs/" 3 h) :result))
-(plist-get (fatfingererr/runtime-run 'project-git root) :result)
+  (plist-get (my/runtime-run 'project-files root "docs/" 3 h) :result))
+(plist-get (my/runtime-run 'project-git root) :result)
 ```
 
 Git checks worktree identity and porcelain v2 branch and status records.
@@ -162,7 +162,7 @@ index covers existing visible names, skipping symbolic links, dot entries
 and the directories in `ffp--skip`. It stops with an error above 2,000
 entries. It fingerprints metadata and visiting buffer ticks. It reads no
 file bodies. Queries return up to 50 matching paths. Use
-`fatfingererr/project-release` with the exact handle to release a snapshot.
+`my/project-release` with the exact handle to release a snapshot.
 In the full tree, open **1.11 Shared publications** for stored versions
 and hit counts. Refreshing this view does not check freshness.
 
@@ -198,14 +198,14 @@ Quitting the tree leaves all tasks running.
 
 ## Use the inspector
 
-1. Run `M-x fatfingererr/logic-demo`. For a live task use
-   `M-x fatfingererr/logic-inspect` and choose its name.
+1. Run `M-x my/logic-demo`. For a live task use
+   `M-x my/logic-inspect` and choose its name.
 2. Read the source and revision at the top. The selected goal is marked `>`.
    Press `n` or `p` to wrap through claims. Follow a button with `RET` or a click.
 3. Press `TAB` to cycle evidence, graph, table and history. Press `g` to
    refresh the pinned generation. A stale view reports unavailability.
 4. Press `q` to leave the view. To cancel or release a task deliberately
-   run `M-x fatfingererr/logic-end-view-task` and confirm the prompt.
+   run `M-x my/logic-view-end` and confirm the prompt.
 
 The demo keeps its final task for inspection. Release it before repeating
 the command. The second source is a modified private copy, so its digest
@@ -252,7 +252,7 @@ whole graph cannot realize. An elementary claim shows its two assignments.
 | Logical space | Inspect `:objects` and `:relations` through `logic-skill`. The graph page lists dependencies and external leaves. |
 | Evidence | Event ID, role, session, event type, signed result and reference |
 | Task and handoff | Goals, claimed roles, publication handle and `plan-next` brief |
-| Agent comparison | Use `(fatfingererr/logic-compare left right)` on detached pictures. Separate graphical comparison is deferred. |
+| Agent comparison | Use `(my/logic-compare left right)` on detached pictures. Separate graphical comparison is deferred. |
 | History | Prior claim rows labeled by revision. Use `logic-history` for complete records. |
 
 ## UI choices

@@ -17,7 +17,7 @@ session)`. One event looks like this.
 
 ```elisp
 (:id "api" :claim surface :kind confirmed :truth true
- :ref "agent-select: unique fatfingererr/plan-commit"
+ :ref "agent-select: unique my/plan-commit"
  :role b :session "demo-review")
 ```
 
@@ -107,8 +107,8 @@ For a cross-restart record, a publisher may explicitly run the following
 with a unique key in an authorized local directory.
 
 ```elisp
-(fatfingererr/logic-save c "review-001")
-(let ((doc (fatfingererr/logic-archive "review-001")))
+(my/logic-save c "review-001")
+(let ((doc (my/logic-archive "review-001")))
   (length (gethash "frames" doc)))
 ```
 

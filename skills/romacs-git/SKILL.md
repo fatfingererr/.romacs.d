@@ -8,7 +8,7 @@ Run Git through the live Romacs editor with an explicit repository directory and
 </objective>
 
 <quick_start>
-For project-local Romacs files always use `(fatfingererr/project-local-init root)`
+For project-local Romacs files always use `(my/project-init root)`
 before writing under `.romacs/`. This explicit setup verifies the worktree root,
 rejects already tracked paths and checks Git's local `/.romacs/` exclusion.
 Require `:ignored t`. Never untrack files automatically or stage this directory.
@@ -23,7 +23,7 @@ Call the Romacs MCP eval tool (`romacs_eval`) with a focused form. Use the known
 ```
 
 For a final status and whitespace check after a package or configuration edit,
-call `(fatfingererr/agent-git-worktree-check fatfingererr/config-directory)`.
+call `(my/git-check-tree my/config-directory)`.
 Pass relative paths as additional arguments to scope both checks. Inspect
 `:worktree` and `:diff-check` separately. The latter covers unstaged tracked
 changes, so validate new files separately.
@@ -41,7 +41,7 @@ required approval, report the blocker.
 <process>
 1. Read status, the full relevant diff, and the staged diff in Romacs. For a push, also check the current branch, upstream, ahead/behind counts, and commits that will be published. Use `process-file` with separate arguments for each check. For clean patch text, capture stdout separately from stderr with a destination of `(t nil)`, or capture stderr separately when diagnostics are needed.
 2. Review scope, preserve unrelated changes, check the candidate files and patch for secrets, and run the repository's relevant checks before staging or committing. Stop on failed required checks or sensitive content.
-3. For partial staging, read `git diff --no-color -- FILE`, select the task-owned hunks in Elisp, and retain the file headers. Check the exact patch with `(fatfingererr/agent-git-patch-check repository-directory selected-patch)`. This returns `:status` and `:output` and leaves the index untouched. Continue only on status zero. If a hunk mixes scopes, isolate the task changes and run the check again. Stage the same literal UTF-8/LF patch with `call-process-region` and `git apply --cached -` when authorized. For whole-file staging, call `git add --` with only the intended paths.
+3. For partial staging, read `git diff --no-color -- FILE`, select the task-owned hunks in Elisp, and retain the file headers. Check the exact patch with `(my/git-check-patch repository-directory selected-patch)`. This returns `:status` and `:output` and leaves the index untouched. Continue only on status zero. If a hunk mixes scopes, isolate the task changes and run the check again. Stage the same literal UTF-8/LF patch with `call-process-region` and `git apply --cached -` when authorized. For whole-file staging, call `git add --` with only the intended paths.
 4. Before a mutation, verify authorization and any required approvals. Run authorized Git mutations directly from Elisp. Do not use Romacs to bypass a sandbox or approval gate. If a required approval or network permission is unavailable through a direct path, stop the affected action and report the exact blocker. Verify the staged diff before committing. Follow repository conventions, and use an imperative English subject of at most 72 characters and a short body wrapped at 72 columns when the user requests that format.
 5. Push only to the authorized upstream. Get explicit authorization for `main` or `master` when the user requires it. Never force-push or rewrite published history. Stop on divergence, rejected pushes, or failed hooks. Verify the resulting HEAD, committed paths, upstream ref, and ahead/behind counts through Elisp.
 </process>

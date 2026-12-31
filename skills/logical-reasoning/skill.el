@@ -1,10 +1,10 @@
 ;;; skill.el --- Release checks for an Elisp module -*- lexical-binding: t; -*-
 (require 'agent-logic)
-(declare-function fatfingererr/agent-ast "agent-elisp" (buffer))
-(declare-function fatfingererr/agent-select "agent-elisp" (ast view &optional target limit offset))
+(declare-function my/agent-ast "agent-elisp" (buffer))
+(declare-function my/agent-select "agent-elisp" (ast view &optional target limit offset))
 
 ;; The assignment of objects to resources is scoped to one task.
-(fatfingererr/define-logical-skill logical-reasoning 1
+(my/def-logic-skill logical-reasoning 1
   ((module elisp-file) (api interface))
   ((balanced (elisp-file) test) (exports (elisp-file interface) review))
   ((a test) (b review) (c publish))
@@ -15,9 +15,9 @@
    (ready "6.1" (not blocked)))
   (ready))
 
-(defun fatfingererr/logic-check-module-v1 (lease event id)
+(defun my/logic-check-v1 (lease event id)
   "Verify ID on an Elisp buffer matching LEASE's exact content revision.
-The module is the buffer text. The interface is fatfingererr/plan-commit."
+The module is the buffer text. The interface is my/plan-commit."
   (let* ((w (ffl--agent lease)) (spec (ffl--world-spec w))
          (tick (buffer-modified-tick)) truth ref)
     (unless (and (eq (plist-get spec :name) 'logical-reasoning)
@@ -37,18 +37,18 @@ The module is the buffer text. The interface is fatfingererr/plan-commit."
                    ref "check-parens"))
             ('surface
              (ffl--agent lease 'review w)
-             (let ((ast (fatfingererr/agent-ast (current-buffer))))
+             (let ((ast (my/agent-ast (current-buffer))))
                (when (or (plist-get ast :stopped)
                          (cl-some (lambda (d)
                                     (not (memq (cadr d) '(macro-arguments dynamic-callee
                                                           generalized-place multiple-definitions))))
                                   (plist-get ast :diagnostics)))
                  (ffl--fail "Incomplete AST"))
-               (let ((r (fatfingererr/agent-select ast 'definitions "fatfingererr/plan-commit" 2)))
+               (let ((r (my/agent-select ast 'definitions "my/plan-commit" 2)))
                  (setq truth (if (= 1 (plist-get r :total)) 'true 'false)
-                       ref "agent-select: unique fatfingererr/plan-commit"))))
+                       ref "agent-select: unique my/plan-commit"))))
             (_ (ffl--fail "No module verifier for %s" id))))))
     (unless (= tick (buffer-modified-tick)) (ffl--fail "Module changed"))
-    (fatfingererr/logic-record lease event id 'confirmed truth ref)
+    (my/logic-record lease event id 'confirmed truth ref)
     truth))
 ;;; skill.el ends here

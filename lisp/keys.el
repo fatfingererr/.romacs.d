@@ -9,88 +9,88 @@
 ;; reach these keys there.  Groups still waiting for their packages: h help
 ;; (popup dictionary), t timeclock (not in Romacs).
 
-(defvar fatfingererr/leader-map nil
+(defvar my/leader-map nil
   "Personal keys under M-m.")
 
 ;; Built afresh on every load, not with `defvar-keymap': its `defvar' keeps
 ;; the old map on a reload (M-m f e R), so a key added here would not appear.
-(setq fatfingererr/leader-map
+(setq my/leader-map
  (define-keymap
   ;; a: agent
-  "a e" #'fatfingererr/agent-execute-line
-  "a t" #'fatfingererr/agent-toggle-tool-activity
+  "a e" #'my/agent-run-line
+  "a t" #'my/agent-tool-view
   ;; b: browse
   "b p" #'browse-url-at-point
-  "b o" #'fatfingererr/open-google
+  "b o" #'my/open-google
   ;; f: file (Spacemacs SPC f f, and SPC f e R to reload the config)
-  "f f" #'fatfingererr/find-file-from-home
-  "f e d" #'fatfingererr/open-init
-  "f e R" #'fatfingererr/reload-init
-  "f e t" #'fatfingererr/runtime-tree
+  "f f" #'my/find-home-file
+  "f e d" #'my/open-init
+  "f e R" #'my/reload-init
+  "f e t" #'my/runtime-tree
   ;; i: insert
-  "i t" #'fatfingererr/timestamp
-  "i r" #'fatfingererr/update-revision
+  "i t" #'my/timestamp
+  "i r" #'my/update-revision
   "i s" #'yas-insert-snippet                ; Spacemacs M-n i s
   "i S n" #'yas-new-snippet                 ; Spacemacs M-n i S n
-  "i e e" #'fatfingererr/insert-emoticon
-  "i e 1" #'fatfingererr/emoticon-happy
-  "i e 2" #'fatfingererr/emoticon-nothing
-  "i e 3" #'fatfingererr/emoticon-cry
-  "i e 4" #'fatfingererr/emoticon-haha
-  "i e 5" #'fatfingererr/emoticon-shock
-  "i e 6" #'fatfingererr/emoticon-fuck
-  "i e 7" #'fatfingererr/emoticon-hehehe
-  "i e 8" #'fatfingererr/emoticon-smoke
-  "i e 9" #'fatfingererr/emoticon-hit
-  "i e 0" #'fatfingererr/emoticon-helpless
+  "i e e" #'my/insert-emoticon
+  "i e 1" #'my/emoticon-happy
+  "i e 2" #'my/emoticon-nothing
+  "i e 3" #'my/emoticon-cry
+  "i e 4" #'my/emoticon-haha
+  "i e 5" #'my/emoticon-shock
+  "i e 6" #'my/emoticon-fuck
+  "i e 7" #'my/emoticon-hehehe
+  "i e 8" #'my/emoticon-smoke
+  "i e 9" #'my/emoticon-hit
+  "i e 0" #'my/emoticon-helpless
   ;; j: jump (built-in imenu in place of the imenu-list package)
   "j i" #'imenu
   ;; w: window and view
-  "w f e" #'fatfingererr/follow-tail-on     ; e: enable
-  "w f d" #'fatfingererr/follow-tail-off    ; d: disable
-  "w [" #'fatfingererr/window-widen
-  "w ]" #'fatfingererr/window-narrow
-  "w {" #'fatfingererr/window-heighten
-  "w }" #'fatfingererr/window-shorten
+  "w f e" #'my/follow-tail-on     ; e: enable
+  "w f d" #'my/follow-tail-off    ; d: disable
+  "w [" #'my/window-widen
+  "w ]" #'my/window-narrow
+  "w {" #'my/window-heighten
+  "w }" #'my/window-shorten
   ;; x: misc
   "x s" #'mark-paragraph                    ; the block point is in
-  "x a ;" #'fatfingererr/align-repeat-semicolon
-  "x a ," #'fatfingererr/align-repeat-comma))
-(keymap-global-set "M-m" fatfingererr/leader-map)
+  "x a ;" #'my/align-semicolon
+  "x a ," #'my/align-comma))
+(keymap-global-set "M-m" my/leader-map)
 
 ;; Habits kept from Spacemacs, over Emacs's own keys.
 (keymap-global-set "C-b" #'fixup-whitespace)   ; was `backward-char'
-(keymap-global-set "C-x 2" #'fatfingererr/split-window-below-and-focus)
-(keymap-global-set "C-x 3" #'fatfingererr/split-window-right-and-focus)
+(keymap-global-set "C-x 2" #'my/split-below-focus)
+(keymap-global-set "C-x 3" #'my/split-right-focus)
 ;; Use the same window order regardless of which window has focus.
 (dolist (number (number-sequence 1 9))
   (let ((window-number number))
     (keymap-global-set (format "M-%d" window-number)
                        (lambda ()
                          (interactive)
-                         (fatfingererr/select-numbered-window
+                         (my/window-select
                           window-number current-prefix-arg)))))
-(keymap-global-set "M-g TAB" #'fatfingererr/quick-goto-define)
-(keymap-global-set "M-g h" #'fatfingererr/goto-function-line)
-(keymap-global-set "M-g d" #'fatfingererr/goto-define)
-(keymap-global-set "M-g f" #'fatfingererr/goto-function)
+(keymap-global-set "M-g TAB" #'my/quick-goto-define)
+(keymap-global-set "M-g h" #'my/goto-fn-line)
+(keymap-global-set "M-g d" #'my/goto-define)
+(keymap-global-set "M-g f" #'my/goto-function)
 
-(defvar-local fatfingererr/markdown-edit-read-only nil)
-(put 'fatfingererr/markdown-edit-read-only 'permanent-local t)
+(defvar-local my/md-edit-readonly nil)
+(put 'my/md-edit-readonly 'permanent-local t)
 
-(defun fatfingererr/markdown-toggle-view ()
+(defun my/md-toggle-view ()
   "Switch between editing Markdown and reading it in the same buffer."
   (interactive)
   (if (derived-mode-p 'romacs-markdown-view-mode)
       (progn
         (romacs-markdown-mode)
-        (setq buffer-read-only fatfingererr/markdown-edit-read-only))
-    (setq fatfingererr/markdown-edit-read-only buffer-read-only)
+        (setq buffer-read-only my/md-edit-readonly))
+    (setq my/md-edit-readonly buffer-read-only)
     (romacs-markdown-view-mode)))
 
 (with-eval-after-load 'romacs-markdown-mode
   (keymap-set romacs-markdown-mode-map "C-c v"
-              #'fatfingererr/markdown-toggle-view))
+              #'my/md-toggle-view))
 
 ;; Transcript text has its own keymap. The composer keeps its send key.
 (with-eval-after-load 'romacs-agent-log
@@ -98,13 +98,13 @@
   (keymap-set romacs-agent-log-transcript-map "C-m" #'romacs-agent-log-composer))
 
 
-(defun fatfingererr/agent-command-finish ()
+(defun my/agent-cmd-finish ()
   "Make the finished agent terminal read-only and let q close its window."
   (read-only-mode 1)
   (use-local-map (copy-keymap (current-local-map)))
   (local-set-key (kbd "q") #'quit-window))
 
-(defun fatfingererr/agent-execute-line ()
+(defun my/agent-run-line ()
   "Run the current transcript line in a new interactive terminal."
   (interactive)
   (unless (derived-mode-p 'romacs-agent-log-mode)
@@ -148,10 +148,10 @@
            "*agent-command*" program args (romacs-agent-log-links--base-dir)
            (max 20 (window-body-width)) (max 5 (window-body-height)) t)
         (if romacs-term--exit-notified
-            (fatfingererr/agent-command-finish)
-          (add-hook 'romacs-term-exit-hook #'fatfingererr/agent-command-finish nil t))))))
+            (my/agent-cmd-finish)
+          (add-hook 'romacs-term-exit-hook #'my/agent-cmd-finish nil t))))))
 
-(defun fatfingererr/openable-local-file-p (file)
+(defun my/local-file-p (file)
   "Return non-nil when FILE can be visited as text or an image."
   (and (not (file-remote-p file))
        (file-readable-p file)
@@ -166,7 +166,7 @@
                       (goto-char (point-min))
                       (not (search-forward (string 0) nil t))))))))
 
-(defun fatfingererr/open-target ()
+(defun my/open-target ()
   "Visit an accessible local file at point, or open the target externally."
   (interactive)
   (require 'ffap)
@@ -183,10 +183,10 @@
                   target (if (derived-mode-p 'romacs-agent-log-mode)
                              (romacs-agent-log-links--base-dir)
                            default-directory)))))
-    (if (and file (fatfingererr/openable-local-file-p file))
+    (if (and file (my/local-file-p file))
         (find-file file)
-      (call-interactively #'fatfingererr/open-target-externally))))
+      (call-interactively #'my/open-external))))
 
-(keymap-global-set "M-o" #'fatfingererr/open-target)
+(keymap-global-set "M-o" #'my/open-target)
 
 ;;; keys.el ends here

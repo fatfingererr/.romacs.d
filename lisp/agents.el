@@ -7,7 +7,7 @@
 
 ;; Windows alpha probes use Unix env syntax. Pass those entries directly
 ;; to the child process so both native CLIs can start.
-(defun fatfingererr/agent-probe-native-env (spawn errors &rest args)
+(defun my/agent-native-env (spawn errors &rest args)
   (pcase-let ((`(,entries . ,command)
                (romacs-agent--env-split (plist-get args :command))))
     (let ((process-environment (append entries process-environment)))
@@ -16,7 +16,7 @@
 (when (eq system-type 'windows-nt)
   (with-eval-after-load 'romacs-agent-providers
     (advice-add 'romacs-agent--probe-spawn :around
-                #'fatfingererr/agent-probe-native-env)))
+                #'my/agent-native-env)))
 
 
 ;; Keep workspace sandboxing and allow requests for protected paths such as .git.
@@ -26,11 +26,11 @@
 ;; The romacs-git profile is defined in ~/.codex/config.toml.  Codex stores
 ;; the profile name in each thread and reloads it on resume.  Romacs does not
 ;; keep :romacs-git-write across restarts, so the definition must stay there.
-(defconst fatfingererr/agent-codex-git-arguments
+(defconst my/agent-codex-args
   '("-c" "approval_policy=\"on-request\""
     "-c" "default_permissions=\"romacs-git\""))
 
-(defun fatfingererr/agent-start-with-git (cwd &optional prompt title provider options)
+(defun my/agent-git-start (cwd &optional prompt title provider options)
   "Start an agent using the configured workspace profile for Codex."
   (interactive (romacs-agent--start-arguments (romacs-agent--project-default)))
   (let ((session (romacs-agent-start cwd prompt title provider
@@ -38,15 +38,15 @@
     (romacs-agent-show session)
     session))
 
-(defun fatfingererr/agent-git-argv (original session resume)
+(defun my/agent-git-argv (original session resume)
   (if (and (eq (romacs-agent-harness session) 'codex)
            (plist-get (romacs-agent-options session) :romacs-git-write))
-      (let ((romacs-agent-codex-arguments fatfingererr/agent-codex-git-arguments))
+      (let ((romacs-agent-codex-arguments my/agent-codex-args))
         (funcall original session resume))
     (funcall original session resume)))
 
-(advice-add 'romacs-agent--argv :around #'fatfingererr/agent-git-argv)
-(global-set-key (kbd "C-x C-a n") #'fatfingererr/agent-start-with-git)
+(advice-add 'romacs-agent--argv :around #'my/agent-git-argv)
+(global-set-key (kbd "C-x C-a n") #'my/agent-git-start)
 
 ;; New Claude sessions run at effort xhigh unless their start says otherwise.
 ;; No :model here: Claude Code's own default model is used.
@@ -56,10 +56,10 @@
       '(("claude" :config-dir "~/.claude" :effort "xhigh")
         ("codex" :config-dir "~/.codex")))
 
-(defvar fatfingererr/agent-usage-sessions nil)
-(defvar fatfingererr/agent-usage-timer nil)
+(defvar my/agent-usage-chats nil)
+(defvar my/agent-usage-timer nil)
 
-(defun fatfingererr/agent-refresh-usage ()
+(defun my/agent-poll-usage ()
   "Refresh configured agent accounts with the Limits view in the background."
   (require 'romacs-agent-limits-view)
   (with-current-buffer (get-buffer-create romacs-agent-limits--name)
@@ -68,23 +68,23 @@
     (unless romacs-agent-limits--asking
       (romacs-agent-limits-refresh))))
 
-(defun fatfingererr/agent-start-usage-monitor ()
+(defun my/agent-usage-start ()
   "Start empty usage sessions and schedule account refreshes."
   (require 'romacs-agent)
   (dolist (provider '("claude" "codex"))
-    (unless (assoc provider fatfingererr/agent-usage-sessions)
+    (unless (assoc provider my/agent-usage-chats)
       (condition-case err
           (push (cons provider
-                      (romacs-agent-start fatfingererr/config-directory nil
+                      (romacs-agent-start my/config-directory nil
                                           "Usage monitor" provider))
-                fatfingererr/agent-usage-sessions)
+                my/agent-usage-chats)
         (error (message "Romacs usage session %s failed: %s"
                         provider (error-message-string err))))))
-  (unless (timerp fatfingererr/agent-usage-timer)
-    (setq fatfingererr/agent-usage-timer
-          (run-at-time 5 1800 #'fatfingererr/agent-refresh-usage))))
+  (unless (timerp my/agent-usage-timer)
+    (setq my/agent-usage-timer
+          (run-at-time 5 1800 #'my/agent-poll-usage))))
 
-(add-hook 'emacs-startup-hook #'fatfingererr/agent-start-usage-monitor)
+(add-hook 'emacs-startup-hook #'my/agent-usage-start)
 
 ;; Keep tool calls compact in the transcript. RET opens the full details.
 (setq romacs-agent-log-output-lines 0
@@ -94,7 +94,7 @@
 ;; New runs use Romacs' own automatic tool approval.
 (setq romacs-agent-approval-policy 'allow)
 
-(defun fatfingererr/agent-allow-tool (session id)
+(defun my/agent-allow-tool (session id)
   "Apply the current approval preference to a tool in an older run."
   (when (and (eq romacs-agent-approval-policy 'allow)
              (romacs-agent--live-p session))
@@ -108,107 +108,107 @@
           (error (message "Romacs could not auto-approve %s: %s"
                           id (error-message-string err))))))))
 
-(defun fatfingererr/agent-allow-tool-event (session event)
+(defun my/agent-tool-event (session event)
   "Auto-approve new tool requests from runs that recorded the ask policy."
   (when (and (eq romacs-agent-approval-policy 'allow)
              (eq (plist-get event :type) 'approval)
              (romacs-agent--live-p session)
              (eq (romacs-agent--policy session) 'ask)
              (romacs-agent--tool-call-p event))
-    (run-at-time 0 nil #'fatfingererr/agent-allow-tool
+    (run-at-time 0 nil #'my/agent-allow-tool
                  session (plist-get event :request-id))))
 
 (with-eval-after-load 'romacs-agent-actions
-  (add-hook 'romacs-agent-event-functions #'fatfingererr/agent-allow-tool-event t)
+  (add-hook 'romacs-agent-event-functions #'my/agent-tool-event t)
   (maphash
    (lambda (_id session)
      (when (romacs-agent--live-p session)
        (maphash (lambda (id _request)
-                  (run-at-time 0 nil #'fatfingererr/agent-allow-tool session id))
+                  (run-at-time 0 nil #'my/agent-allow-tool session id))
                 (romacs-agent-approvals session))))
    romacs-agent--sessions))
 
-(defconst fatfingererr/agent-protocol-noise
+(defconst my/agent-noise-re
   "· \\(?:item/\\|guardianWarning\\_>\\)")
 
-(defvar fatfingererr/agent-rendering-tool-output nil)
+(defvar my/agent-tool-output nil)
 
-(defun fatfingererr/agent-hide-transcript-region (start end)
+(defun my/agent-hide-region (start end)
   "Hide the rendered transcript region START to END."
   (let ((overlay (make-overlay start end nil t nil)))
-    (overlay-put overlay 'fatfingererr/agent-hidden-row t)
+    (overlay-put overlay 'my/agent-hidden-row t)
     (overlay-put overlay 'evaporate t)
-    (overlay-put overlay 'invisible 'fatfingererr/agent-hidden-row)))
+    (overlay-put overlay 'invisible 'my/agent-hidden-row)))
 
-(defun fatfingererr/agent-transcript-noise-p (text)
+(defun my/agent-noise-p (text)
   "Return non-nil when rendered TEXT is a tool or protocol notification."
   (let ((kind (text-property-not-all 0 (length text)
                                      'romacs-agent-log-entry nil text))
         (full (and (> (length text) 0) (get-text-property 0 'romacs-agent-log-full text))))
     (or (and kind (eq (get-text-property kind 'romacs-agent-log-entry text) 'tool))
         (and kind (eq (get-text-property kind 'romacs-agent-log-entry text) 'note)
-             (string-match-p fatfingererr/agent-protocol-noise text))
+             (string-match-p my/agent-noise-re text))
         (and (null kind) (consp full) (stringp (cdr full))))))
 
-(defun fatfingererr/agent-filter-transcript-insertion (insert text &optional block)
+(defun my/agent-log-filter (insert text &optional block)
   "Hide tool and protocol noise at the transcript insertion point."
-  (let ((start (and (or fatfingererr/agent-rendering-tool-output
-                        (fatfingererr/agent-transcript-noise-p text))
+  (let ((start (and (or my/agent-tool-output
+                        (my/agent-noise-p text))
                     (if block (marker-position (romacs-agent-log-call-under block))
                       (and romacs-agent-log--end (+ romacs-agent-log--end 0))))))
     (prog1 (funcall insert text block)
       (when (and start (> (length text) 0))
         (save-restriction
           (widen)
-          (fatfingererr/agent-hide-transcript-region start (+ start (length text))))))))
+          (my/agent-hide-region start (+ start (length text))))))))
 
-(defun fatfingererr/agent-filter-live-tool-output (render &rest args)
+(defun my/agent-live-filter (render &rest args)
   "Hide the streamed preview while RENDER draws it."
-  (let ((fatfingererr/agent-rendering-tool-output t))
+  (let ((my/agent-tool-output t))
     (apply render args)))
 
-(defvar-local fatfingererr/agent-hide-tool-activity nil
+(defvar-local my/agent-hide-tools nil
   "Whether this chat hides tool activity and protocol notices.")
 
-(defun fatfingererr/agent-toggle-tool-activity ()
+(defun my/agent-tool-view ()
   "Toggle tool activity and protocol notices in the current agent chat."
   (interactive)
   (unless (derived-mode-p 'romacs-agent-log-mode)
     (user-error "Open an Agent Chat to toggle tool activity"))
-  (setq fatfingererr/agent-hide-tool-activity
-        (not fatfingererr/agent-hide-tool-activity))
-  (if fatfingererr/agent-hide-tool-activity
-      (add-to-invisibility-spec 'fatfingererr/agent-hidden-row)
-    (remove-from-invisibility-spec 'fatfingererr/agent-hidden-row))
+  (setq my/agent-hide-tools
+        (not my/agent-hide-tools))
+  (if my/agent-hide-tools
+      (add-to-invisibility-spec 'my/agent-hidden-row)
+    (remove-from-invisibility-spec 'my/agent-hidden-row))
   (message "Agent Chat tool activity %s"
-           (if fatfingererr/agent-hide-tool-activity "hidden" "shown")))
+           (if my/agent-hide-tools "hidden" "shown")))
 
-(defun fatfingererr/agent-enable-chat-row-filter ()
+(defun my/agent-chat-filter ()
   "Hide transcript noise in this chat, including rows rendered earlier."
-  (when (fboundp 'fatfingererr/agent-hide-chat-rows)
-    (remove-hook 'after-change-functions #'fatfingererr/agent-hide-chat-rows t))
+  (when (fboundp 'my/agent-hide-rows)
+    (remove-hook 'after-change-functions #'my/agent-hide-rows t))
   ;; A spec of t would hide every overlay category, even when toggled off.
   (when (eq buffer-invisibility-spec t)
-    (add-to-invisibility-spec 'fatfingererr/agent-hidden-row))
-  (unless fatfingererr/agent-hide-tool-activity
-    (remove-from-invisibility-spec 'fatfingererr/agent-hidden-row))
+    (add-to-invisibility-spec 'my/agent-hidden-row))
+  (unless my/agent-hide-tools
+    (remove-from-invisibility-spec 'my/agent-hidden-row))
   (save-restriction
     (widen)
-    (remove-overlays (point-min) (point-max) 'fatfingererr/agent-hidden-row t)
+    (remove-overlays (point-min) (point-max) 'my/agent-hidden-row t)
     (save-excursion
       (goto-char (point-min))
       (let ((end (if romacs-agent-log--end (+ romacs-agent-log--end 0) (point-min))))
         (while (< (point) end)
           (let ((start (point)))
             (forward-line 1)
-            (when (fatfingererr/agent-transcript-noise-p (buffer-substring start (min (point) end)))
-              (fatfingererr/agent-hide-transcript-region start (min (point) end)))))))))
+            (when (my/agent-noise-p (buffer-substring start (min (point) end)))
+              (my/agent-hide-region start (min (point) end)))))))))
 
-(add-hook 'romacs-agent-log-mode-hook #'fatfingererr/agent-enable-chat-row-filter)
+(add-hook 'romacs-agent-log-mode-hook #'my/agent-chat-filter)
 
 (with-eval-after-load 'romacs-agent-log
-  (advice-add 'romacs-agent-log--put :around #'fatfingererr/agent-filter-transcript-insertion)
-  (advice-add 'romacs-agent-log--live :around #'fatfingererr/agent-filter-live-tool-output))
+  (advice-add 'romacs-agent-log--put :around #'my/agent-log-filter)
+  (advice-add 'romacs-agent-log--live :around #'my/agent-live-filter))
 
 (with-eval-after-load 'romacs-agent-log
   (dolist (buffer (buffer-list))

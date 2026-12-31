@@ -3,7 +3,7 @@
 (require 'json)
 (require 'pp)
 
-(defun fatfingererr/github-query (kind repo &optional number limit)
+(defun my/github-query (kind repo &optional number limit)
   "Read KIND from explicit OWNER/REPO and return decoded JSON.
 NUMBER selects an issue or pull request. LIMIT caps lists at 100."
   (unless (and (stringp repo)
@@ -45,7 +45,7 @@ NUMBER selects an issue or pull request. LIMIT caps lists at 100."
         (goto-char (point-min))
         (json-parse-buffer :object-type 'alist :array-type 'list)))))
 
-(defun fatfingererr/github-show (kind repo &optional number limit)
+(defun my/github-show (kind repo &optional number limit)
   "Display a GitHub query in a read-only Romacs buffer."
   (interactive
    (let ((kind (intern (completing-read "GitHub query: "
@@ -53,7 +53,7 @@ NUMBER selects an issue or pull request. LIMIT caps lists at 100."
                                          "releases" "runs") nil t))))
      (list kind (read-string "Repository (OWNER/REPO): ")
            (when (memq kind '(issue pull)) (read-number "Number: ")))))
-  (let ((data (fatfingererr/github-query kind repo number limit))
+  (let ((data (my/github-query kind repo number limit))
         (buffer (get-buffer-create (format "*GitHub %s %s%s*" repo kind
                                            (if number (format " #%d" number) "")))))
     (with-current-buffer buffer

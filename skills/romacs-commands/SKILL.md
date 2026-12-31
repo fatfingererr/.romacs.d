@@ -8,12 +8,12 @@ Run rg through romacs_eval. Use query-romacs for source analysis that should inc
 </objective>
 
 <quick_start>
-For a known directory listing use `directory-files`. For an Elisp text query use `fatfingererr/agent-source-search`, which prefers visiting buffers. For rg's file selection or disk-wide text search use the following calls.
+For a known directory listing use `directory-files`. For an Elisp text query use `my/agent-search`, which prefers visiting buffers. For rg's file selection or disk-wide text search use the following calls.
 
 ```elisp
-(fatfingererr/agent-rg fatfingererr/config-directory nil nil
+(my/agent-rg my/config-directory nil nil
                       '("AGENTS.md" "init.el" "*module*" "*key*" "!*.lock"))
-(fatfingererr/agent-rg fatfingererr/config-directory "keys|load|modules"
+(my/agent-rg my/config-directory "keys|load|modules"
                       '("init.el"))
 ```
 </quick_start>

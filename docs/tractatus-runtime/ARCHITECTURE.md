@@ -1,13 +1,13 @@
 # Executable skills in a shared Romacs image
 
-Try `M-x fatfingererr/logic-demo` after startup. Select `ready`, then press
+Try `M-x my/logic-demo` after startup. Select `ready`, then press
 `TAB` to see dependencies, a truth table and the previous snapshot.
-`M-x fatfingererr/logic-end-view-task` releases the example. A noninteractive
-`(fatfingererr/logic-demo)` cleans up automatically.
+`M-x my/logic-view-end` releases the example. A noninteractive
+`(my/logic-demo)` cleans up automatically.
 
 The prototype answers one question about one version of a module. Does it
 have balanced delimiters and a single recognized definition of
-`fatfingererr/plan-commit`? Role A runs the syntax test. B examines the AST
+`my/plan-commit`? Role A runs the syntax test. B examines the AST
 without needing A's answer. C requests the derived proposition. The demo runs
 these roles sequentially on a private copy of the real file, shares its first
 decision with a second task, then renames the definition in memory. The file,

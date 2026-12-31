@@ -456,7 +456,7 @@
 
 ;;; Snapshot construction and query projections.
 
-(defun fatfingererr/agent-ast (buffer)
+(defun my/agent-ast (buffer)
   "Build an ephemeral semantic tree of the accessible Elisp BUFFER.
 Use locally with qr-el-node accessors.  Send a focused agent-query to the
 model.  Unsupported reader syntax stops at the last complete top-level form."
@@ -550,7 +550,7 @@ model.  Unsupported reader syntax stops at the last complete top-level form."
           (list (qr-el-node-start n) (qr-el-node-end n) op subject
                 (qr-el--designator target) (qr-el--short (qr-el-node-owner n))))))))
 
-(defun fatfingererr/agent-select (ast view &optional target limit offset)
+(defun my/agent-select (ast view &optional target limit offset)
   "Select a bounded page from AST without reading the editor again.
 VIEW is tree, at, definitions, bindings, references, writes, calls, callers,
 links or diagnostics. TARGET is a name, an exact position for at or references,
@@ -601,8 +601,8 @@ The returned :next is an offset into the same result set."
                      (_ '(start end kind name role scope binding owner parent)))
           :rows (nreverse rows))))
 
-(defun fatfingererr/agent-query (buffer view &optional target limit offset expected-tick)
-  "Analyze live Elisp BUFFER and select VIEW. See fatfingererr/agent-select.
+(defun my/agent-query (buffer view &optional target limit offset expected-tick)
+  "Analyze live Elisp BUFFER and select VIEW. See my/agent-select.
 For at, default TARGET to point or the previous character at buffer end.
 Join eligible source symbols to the live
 image. EXPECTED-TICK fences subsequent pages against concurrent edits."
@@ -611,14 +611,14 @@ image. EXPECTED-TICK fences subsequent pages against concurrent edits."
       (user-error "Stale Elisp query. Recheck the buffer and start again"))
     (when (and (eq view 'at) (null target))
       (setq target (if (and (eobp) (not (bobp))) (1- (point)) (point))))
-    (let* ((ast (fatfingererr/agent-ast (current-buffer)))
-           (result (fatfingererr/agent-select ast view target limit offset))
+    (let* ((ast (my/agent-ast (current-buffer)))
+           (result (my/agent-select ast view target limit offset))
            (n (and (eq view 'at) (qr-el--at (plist-get ast :roots) target))))
       (if (and (qr-el--name n)
                (not (memq (qr-el-node-role n) '(opaque literal data template incomplete)))
                (not (memq (qr-el-node-scope n) '(lexical unknown local-function)))
-               (fboundp 'fatfingererr/agent-symbol))
-          (append result (list :runtime (fatfingererr/agent-symbol (qr-el--name n))))
+               (fboundp 'my/agent-symbol))
+          (append result (list :runtime (my/agent-symbol (qr-el--name n))))
         result))))
 
 (defun qr-el--file-lexical ()
@@ -630,7 +630,7 @@ image. EXPECTED-TICK fences subsequent pages against concurrent edits."
       (equal (match-string-no-properties 1) "t")
     'unknown))
 
-(defun fatfingererr/agent-file-query (file view &optional target limit offset)
+(defun my/agent-file-query (file view &optional target limit offset)
   "Query a local .el FILE. Prefer its visiting buffer, even if unsaved.
 For an unvisited file, read a bounded snapshot without mode or local variable
 initialization. Disk results have no live buffer tick. Use explicit positions."
@@ -641,7 +641,7 @@ initialization. Disk results have no live buffer tick. Use explicit positions."
         (user-error "Expected a local .el file"))
       (if live
           (append (list :source 'buffer :file path :modified (buffer-modified-p live))
-                  (fatfingererr/agent-query live view target limit offset))
+                  (my/agent-query live view target limit offset))
         (unless (and (file-regular-p path) (<= (file-attribute-size (file-attributes path)) 262144))
           (user-error "Expected an existing regular file up to 262144 bytes"))
         (with-temp-buffer
@@ -649,12 +649,12 @@ initialization. Disk results have no live buffer tick. Use explicit positions."
             (insert-file-contents path nil 0 262145))
           (set-syntax-table emacs-lisp-mode-syntax-table)
           (setq-local lexical-binding (qr-el--file-lexical))
-          (let ((ast (fatfingererr/agent-ast (current-buffer))))
+          (let ((ast (my/agent-ast (current-buffer))))
             (setf (plist-get ast :buffer) nil (plist-get ast :tick) nil)
             (append (list :source 'disk :file path)
-                    (fatfingererr/agent-select ast view target limit offset))))))))
+                    (my/agent-select ast view target limit offset))))))))
 
-(defun fatfingererr/agent-source-search (regexp scope &optional limit)
+(defun my/agent-search (regexp scope &optional limit)
   "Return matching source lines for REGEXP in local SCOPE.
 SCOPE is a local source file, a list of files, or an Elisp directory.
 Explicit paths accept .el, .md, .rs, .py, .toml, .cpp, .hpp and CMakeLists.txt.

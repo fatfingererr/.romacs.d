@@ -4,7 +4,7 @@
 ;; agent-elisp.el is loaded by path before this module.
 (require 'ring)
 
-(defvar fatfingererr/config-directory)
+(defvar my/config-directory)
 (defvar ffw--events (make-ring 1024) "Recent metadata, newest first, local to this editor.")
 (defvar ffw--serial 0)
 (defvar ffw--actor nil "Verified session metadata for this synchronous tool call.")
@@ -34,7 +34,7 @@
   "Only accept a known local working directory outside the configuration."
   (when (and (stringp dir) (file-name-absolute-p dir)
              (not (file-remote-p dir)) (not (ffw--config-p dir)))
-    (let ((root (file-name-as-directory (file-truename fatfingererr/config-directory)))
+    (let ((root (file-name-as-directory (file-truename my/config-directory)))
           (path (file-name-as-directory (file-truename dir))))
       (unless (or (ffw--config-p path) (string-prefix-p root path t))
         path))))
@@ -85,7 +85,7 @@
               (event (gethash fn ffw--domain)))
     (and (eq name (cadr (plist-get event :key))) event)))
 
-(defun fatfingererr/skill-index (&optional name)
+(defun my/skill-index (&optional name)
   "List current domain operations for the caller's project, optionally just NAME.
 Only return declared metadata. Each generation belongs to this editor."
   (let ((project (plist-get ffw--actor :project)) rows)
@@ -101,7 +101,7 @@ Only return declared metadata. Each generation belongs to this editor."
        ffw--domain))
     (ffl--copy (sort rows (lambda (a b) (string< (car a) (car b)))))))
 
-(defun fatfingererr/skill-ref (name generation)
+(defun my/skill-ref (name generation)
   "Return NAME only for the exact live project operation at GENERATION."
   (let ((e (ffw--active name)))
     (unless (and e ffw--actor (eql generation (plist-get e :serial))
@@ -162,13 +162,13 @@ Only return declared metadata. Each generation belongs to this editor."
        (ffw--declare ',key ,(1+ index) ',type ',kind ',args ,(unless legacy doc))
        ',name)))
 
-(defmacro fatfingererr/define-skill-function (name kind args &rest body)
+(defmacro my/def-skill-fn (name kind args &rest body)
   "Define a project operation. Start BODY with its short public purpose.
 KIND declares the semantic role, for example defrule or defprojection."
   (declare (indent 3))
   (ffw--definer 'defun name kind args body))
 
-(defmacro fatfingererr/define-skill-macro (name kind args &rest body)
+(defmacro my/def-skill-macro (name kind args &rest body)
   "Define domain syntax. A successful expansion records no verified fact.
 Use a defxxx KIND and a short purpose. Original chapter names remain valid."
   (declare (indent 3))
@@ -185,16 +185,16 @@ Use a defxxx KIND and a short purpose. Original chapter names remain valid."
 (defun ffw--excluded-code (code)
   (let ((case-fold-search t))
     (or (not (stringp code))
-        (string-match-p "\\.romacs\\.d\\|fatfingererr/config-directory\\|fatfingererr/logic-demo" code))))
+        (string-match-p "\\.romacs\\.d\\|my/config-directory\\|my/logic-demo" code))))
 
 (defconst ffw--forms
   '(("let" . 3) ("let*" . 3) ("cl-flet" . 3) ("cl-labels" . 3)
     ("with-temp-buffer" . 3) ("with-current-buffer" . 3)
     ("directory-files" . 2) ("directory-files-recursively" . 2)
     ("insert-file-contents" . 2) ("process-file" . 2) ("file-truename" . 2)
-    ("defmacro" . 6) ("cl-defmacro" . 6) ("fatfingererr/plan-define" . 6)
+    ("defmacro" . 6) ("cl-defmacro" . 6) ("my/plan-define" . 6)
     ("defun" . 6) ("cl-defun" . 6) ("defvar" . 1) ("defvar-local" . 1) ("defconst" . 1)
-    ("fatfingererr/define-skill-macro" . 6) ("fatfingererr/define-logical-skill" . 4)))
+    ("my/def-skill-macro" . 6) ("my/def-logic-skill" . 4)))
 
 (defun ffw--scan (code &optional definitions)
   "Count supported syntax, never interpret source as evidence of execution."
@@ -202,7 +202,7 @@ Use a defxxx KIND and a short purpose. Original chapter names remain valid."
     (with-temp-buffer
       (set-syntax-table emacs-lisp-mode-syntax-table)
       (insert code)
-      (let* ((ast (fatfingererr/agent-ast (current-buffer)))
+      (let* ((ast (my/agent-ast (current-buffer)))
              (partial (or (plist-get ast :stopped)
                           (cl-some (lambda (d) (memq (cadr d) '(unclosed mismatched depth-limit
                                                           unexpected-close unclosed-string)))
@@ -245,8 +245,8 @@ Use a defxxx KIND and a short purpose. Original chapter names remain valid."
   (let* ((parent ffw--eval-id)
          (ffw--actor (unless (ffw--excluded-code code) (ignore-errors (ffw--caller))))
          (ffw--eval-id (and ffw--actor (cl-incf ffw--eval-serial)))
-         (fatfingererr/runtime-session (or (plist-get ffw--actor :session)
-                                           fatfingererr/runtime-session))
+         (my/runtime-session (or (plist-get ffw--actor :session)
+                                           my/runtime-session))
          (ffw--uses (and ffw--actor (make-hash-table :test 'equal)))
          (ffw--task nil) (ffw--observations nil))
     (if (not ffw--actor)
@@ -363,21 +363,21 @@ Use a defxxx KIND and a short purpose. Original chapter names remain valid."
        (unless (advice-member-p #',observer ',fn)
          (advice-add ',fn :around #',observer)))))
 
-(ffw--watch fatfingererr/logic-open open)
-(ffw--watch fatfingererr/logic-close close)
-(ffw--watch fatfingererr/logic-advance advance)
-(ffw--watch fatfingererr/logic-register register)
-(ffw--watch fatfingererr/logic-join join)
-(ffw--watch fatfingererr/logic-record record)
-(ffw--watch fatfingererr/logic-picture picture)
-(ffw--watch fatfingererr/plan-start start)
-(ffw--watch fatfingererr/plan--worker worker)
-(ffw--watch fatfingererr/plan-commit commit)
-(ffw--watch fatfingererr/plan-finish finish)
-(ffw--watch fatfingererr/runtime-publish publish)
-(ffw--watch fatfingererr/runtime-fetch fetch)
-(ffw--watch fatfingererr/runtime-register report)
-(ffw--watch fatfingererr/runtime--execute run)
+(ffw--watch my/logic-open open)
+(ffw--watch my/logic-close close)
+(ffw--watch my/logic-advance advance)
+(ffw--watch my/logic-register register)
+(ffw--watch my/logic-join join)
+(ffw--watch my/logic-record record)
+(ffw--watch my/logic-picture picture)
+(ffw--watch my/plan-start start)
+(ffw--watch my/plan--worker worker)
+(ffw--watch my/plan-commit commit)
+(ffw--watch my/plan-finish finish)
+(ffw--watch my/runtime-publish publish)
+(ffw--watch my/runtime-fetch fetch)
+(ffw--watch my/runtime-register report)
+(ffw--watch my/runtime--execute run)
 
 (defun ffw--worker-expanded (handle name)
   (when ffw--actor
@@ -386,12 +386,12 @@ Use a defxxx KIND and a short purpose. Original chapter names remain valid."
           (ffw--emit 6 handle name 'defmacro (format "Expanded for %s" (car handle))))
       (error (cl-incf ffw--missed)))))
 
-(add-hook 'fatfingererr/plan-worker-expanded-functions #'ffw--worker-expanded)
+(add-hook 'my/plan-expand-hook #'ffw--worker-expanded)
 
 (defun ffw--without-capture (fn &rest args)
   (let ((ffw--actor nil)) (apply fn args)))
 
-(dolist (fn '(fatfingererr/logic-demo fatfingererr/logic-skill))
+(dolist (fn '(my/logic-demo my/logic-skill))
   (unless (advice-member-p #'ffw--without-capture fn)
     (advice-add fn :around #'ffw--without-capture)))
 

@@ -63,7 +63,7 @@ load line.
 | `agent-elisp.el` | Elisp syntax trees, scope analysis and bounded queries for definitions, references, calls and configuration links |
 | `agent-project.el` | Project inventories, live input snapshots, saved-file checks and local workspace setup |
 | `agent-runtime.el`, `agent-plan.el` | versioned shared reports and [selective handoffs](skills/manage-romacs-plan/SKILL.md) |
-| `agent-logic.el`, `agent-logic-view.el` | [executable skill](skills/logical-reasoning/SKILL.md), [architecture](docs/tractatus-runtime/ARCHITECTURE.md) and evidence inspector. Try `M-x fatfingererr/logic-demo` |
+| `agent-logic.el`, `agent-logic-view.el` | [executable skill](skills/logical-reasoning/SKILL.md), [architecture](docs/tractatus-runtime/ARCHITECTURE.md) and evidence inspector. Try `M-x my/logic-demo` |
 | `agent-runtime-work.el`, `agent-runtime-tree.el` | [Domain logic](skills/domain-logic/SKILL.md) by [Tractatus chapter](docs/tractatus-runtime/EMACS_UI_DESIGN.md#runtime-tree). Press `M-m f e t`, then `a` to expand, `x` for domain sessions, `d` for diagnostics or `f` for the full registry |
 | `packages.el` | third-party packages: `use-package`, installed from Git with `:vc` |
 | `wakatime.el` | WakaTime coding time; the key stays in `~/.wakatime.cfg` |
@@ -78,12 +78,30 @@ load line.
 | `memo.el` | opening `memo.org` at startup |
 | `keys.el` | every personal key: the `M-m` leader and kept Spacemacs keys |
 
+## Elisp naming
+
+Use `my/` for personal configuration functions and keep the full
+name to 20 characters, counting `my/` and punctuation. Keep a recognizable
+word for the operation and add a docstring that spells out any abbreviation.
+Explain arguments, effects and relevant keybindings where they help the
+caller. Use `C-h f` to read a function's docstring.
+
+- `my/reload-init` reloads the startup file and rebuilds the leader keymap.
+  Press `M-m f e R` after saving configuration edits.
+- `my/agent-search` searches Elisp source and sees edits in visiting buffers.
+  `my/agent-rg` searches or lists files on disk.
+- `my/project-init` sets up a Git worktree's local `.romacs/` directory.
+  `my/def-skill-fn` and `my/def-skill-macro` declare project operations.
+- `my/runtime-tree` opens the runtime browser. Its `my/tree-…` commands
+  navigate or filter the tree. `my/sysmon-…` names belong to the Windows
+  resource dashboard, and `my/cmd-hist-…` names belong to keyboard history.
+
 ## Project-local Romacs files
 
 Keep shared helpers independent of a particular checkout. Every Git project
 uses its own `.romacs/` for local Elisp, build recipes and project rules.
-Before writing them, run `M-x fatfingererr/project-local-init` on the worktree
-root or call `(fatfingererr/project-local-init root)`. The command adds
+Before writing them, run `M-x my/project-init` on the worktree
+root or call `(my/project-init root)`. The command adds
 `/.romacs/` to Git's local `info/exclude` once, checks it with Git and creates
 the directory. It rejects tracked files and leaves team ignore rules alone.
 Linked worktrees can share the same Git exclude file. Local helpers do not

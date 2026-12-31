@@ -1,24 +1,24 @@
 ;;; command-history.el --- Review keyboard commands -*- lexical-binding: t; -*-
 
-(defconst fatfingererr/command-history-buffer "*Command History*")
+(defconst my/cmd-hist-buffer "*Command History*")
 
-(defvar fatfingererr/command-history-ignored
+(defvar my/cmd-hist-ignore
   '(self-insert-command org-self-insert-command
     backward-char forward-char previous-line next-line
     beginning-of-line end-of-line move-beginning-of-line move-end-of-line
     delete-char delete-backward-char backward-delete-char-untabify
     newline recenter recenter-top-bottom
     universal-argument universal-argument-more handle-switch-frame
-    fatfingererr/command-history-mode fatfingererr/show-command-history)
+    my/cmd-hist-mode my/cmd-hist-show)
   "Commands omitted from the keyboard command history.")
 
-(defun fatfingererr/record-keyboard-command ()
+(defun my/cmd-hist-record ()
   "Record the current shortcut and command, excluding minibuffer input."
   (when (and (symbolp this-command) this-command
              (not (minibufferp))
              (not (active-minibuffer-window))
-             (not (equal (buffer-name) fatfingererr/command-history-buffer))
-             (not (memq this-command fatfingererr/command-history-ignored)))
+             (not (equal (buffer-name) my/cmd-hist-buffer))
+             (not (memq this-command my/cmd-hist-ignore)))
     (let ((keys (this-command-keys-vector))
           (command this-command))
       (when (and (> (length keys) 0)
@@ -28,7 +28,7 @@
                      (= (aref keys 0) 127)
                      (event-modifiers (aref keys 0))))
         (let ((entry (format "%-18s %s" (key-description keys) command)))
-          (with-current-buffer (get-buffer-create fatfingererr/command-history-buffer)
+          (with-current-buffer (get-buffer-create my/cmd-hist-buffer)
             (let ((inhibit-read-only t))
               (buffer-disable-undo)
               (goto-char (point-max))
@@ -40,23 +40,23 @@
                 (goto-char (point-max))
                 (insert entry "\n")))))))))
 
-(define-minor-mode fatfingererr/command-history-mode
+(define-minor-mode my/cmd-hist-mode
   "Record keyboard commands in a session-local buffer."
   :global t
-  (if fatfingererr/command-history-mode
-      (add-hook 'pre-command-hook #'fatfingererr/record-keyboard-command)
-    (remove-hook 'pre-command-hook #'fatfingererr/record-keyboard-command)))
+  (if my/cmd-hist-mode
+      (add-hook 'pre-command-hook #'my/cmd-hist-record)
+    (remove-hook 'pre-command-hook #'my/cmd-hist-record)))
 
-(defun fatfingererr/show-command-history ()
+(defun my/cmd-hist-show ()
   "Show the recorded shortcuts and commands."
   (interactive)
-  (let ((buffer (get-buffer-create fatfingererr/command-history-buffer)))
+  (let ((buffer (get-buffer-create my/cmd-hist-buffer)))
     (with-current-buffer buffer
       (unless (eq major-mode 'special-mode)
         (special-mode))
       (goto-char (point-max)))
     (pop-to-buffer buffer)))
 
-(fatfingererr/command-history-mode 1)
+(my/cmd-hist-mode 1)
 
 ;;; command-history.el ends here

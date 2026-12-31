@@ -82,7 +82,7 @@
   "Check the current source even when the caller supplied an old handle."
   (let* ((root (ffp--root dir)) (key (list kind root))
          (prior (gethash key ffp--cache)) (old (plist-get prior :handle))
-         (active (car (gethash (car-safe old) fatfingererr/runtime--objects)))
+         (active (car (gethash (car-safe old) my/runtime--objects)))
          (valid (and old (equal active old)))
          (probe (if (eq kind 'files) (ffp--files-probe root) (ffp--git-probe root)))
          (rev (car probe)) (same (and valid (equal rev (plist-get prior :revision))))
@@ -91,12 +91,12 @@
       (ffw--observe 'snapshot 'rejected)
       (user-error "Expired or mismatched project snapshot"))
     (if same
-        (setq value (fatfingererr/runtime-fetch old rev))
+        (setq value (my/runtime-fetch old rev))
       (setq value (if (eq kind 'files)
                       (sort (mapcar #'car (cadr probe)) #'string<)
                     (ffp--git-summary (cadr probe))))
       (let ((name (intern (format "project-%s-%s" kind (secure-hash 'sha256 root)))))
-        (setq handle (fatfingererr/runtime-publish name rev value #'listp (and valid old)))))
+        (setq handle (my/runtime-publish name rev value #'listp (and valid old)))))
     (let* ((result (funcall select value))
            (meta (list :handle (ffl--copy handle) :revision rev
                        :hits (if same (1+ (plist-get prior :hits)) 0)
@@ -105,11 +105,11 @@
       (ffw--observe 'snapshot (if same 'hit 'built))
       (append (ffl--copy meta) (list :cache (if same 'hit 'built) :result (ffl--copy result))))))
 
-(defun fatfingererr/project-git (&optional root expected)
+(defun my/project-git (&optional root expected)
   "Summarize current worktree ROOT. EXPECTED pins a previous handle."
   (ffp--query 'git root expected #'identity))
 
-(defun fatfingererr/project-files (&optional root contains limit expected)
+(defun my/project-files (&optional root contains limit expected)
   "Select up to LIMIT indexed names containing literal CONTAINS under ROOT."
   (unless (and (or (null contains) (stringp contains))
                (integerp (or limit 10)) (<= 0 (or limit 10) 50))
@@ -121,15 +121,15 @@
                                  names)))
                   (list :matches (length matches) :paths (seq-take matches (or limit 10)))))))
 
-(defun fatfingererr/project-release (handle)
+(defun my/project-release (handle)
   "Release only the project snapshot identified by the full HANDLE."
   (let ((key (cl-find-if (lambda (k) (equal handle (plist-get (gethash k ffp--cache) :handle)))
                          (hash-table-keys ffp--cache))))
     (unless key (user-error "Unknown project handle"))
-    (fatfingererr/runtime-release handle)
+    (my/runtime-release handle)
     (remhash key ffp--cache)))
 
-(defun fatfingererr/project-measure (report root &optional cold-ids repeat-ids)
+(defun my/project-measure (report root &optional cold-ids repeat-ids)
   "Run REPORT twice on ROOT and verify identical revisions and answers.
 Optional COLD-IDS and REPEAT-IDS are distinct, previously recorded usage
 labels, one per participating session including setup and retries.
@@ -145,13 +145,13 @@ No provider request is made here. Keep one row per label."
     (cl-labels
         ((sample (params)
            (let* ((start (float-time))
-                  (r (apply #'fatfingererr/runtime-run report params))
+                  (r (apply #'my/runtime-run report params))
                   (ms (* 1000 (- (float-time) start))))
              (cons r (list :cache (plist-get r :cache) :ms ms
                            :bytes (string-bytes (prin1-to-string r))))))
          (usage (labels)
            (if labels
-               (mapcar (lambda (id) (cons id (fatfingererr/ai-usage-summary id))) labels)
+               (mapcar (lambda (id) (cons id (my/ai-usage-summary id))) labels)
              :unknown)))
       (let* ((a (sample args)) (h (plist-get (car a) :handle))
              (b (sample (append args (list h)))))
@@ -163,10 +163,10 @@ No provider request is made here. Keep one row per label."
               :first (cdr a) :repeat (cdr b)
               :cold-usage (usage cold-ids) :repeat-usage (usage repeat-ids))))))
 
-(fatfingererr/runtime-register 'project-git "Worktree status [root, expected]" #'fatfingererr/project-git)
-(fatfingererr/runtime-register 'project-files "File index [root, contains, limit, expected]" #'fatfingererr/project-files)
+(my/runtime-register 'project-git "Worktree status [root, expected]" #'my/project-git)
+(my/runtime-register 'project-files "File index [root, contains, limit, expected]" #'my/project-files)
 
-(defun fatfingererr/project-local-init (root)
+(defun my/project-init (root)
   "Create ROOT/.romacs/ only after verifying its local Git exclusion.
 ROOT must be an authorized local Git worktree root.  Never untrack files,
 edit shared ignore rules or evaluate project code.  Return paths and status."
@@ -217,7 +217,7 @@ edit shared ignore rules or evaluate project code.  Return paths and status."
       (when (called-interactively-p 'interactive) (message "%S" result))
       result)))
 
-(defun fatfingererr/project-read (root name reader)
+(defun my/project-read (root name reader)
   "Call READER at the start of ROOT-relative NAME with source metadata.
 Use a complete visiting buffer, including unsaved edits, or read from disk.
 READER takes no arguments.  Return :value, :source, :modified and :sha256."
@@ -240,7 +240,7 @@ READER takes no arguments.  Return :value, :source, :modified and :sha256."
                       :sha256 (secure-hash 'sha256 (current-buffer))
                       :value (funcall reader))))))))))
 
-(defun fatfingererr/project-check (root program args &optional subdir)
+(defun my/project-check (root program args &optional subdir)
   "Run authorized PROGRAM with separate string ARGS on saved files in ROOT.
 Optional SUBDIR selects a working directory within ROOT.  Report unsaved
 paths and the last 800 characters of combined output.  May write artifacts."
