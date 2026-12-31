@@ -107,6 +107,7 @@
 (with-eval-after-load 'romacs-agent-menu
   (keymap-set romacs-agent-log-mode-map "C-c s" #'romacs-agent-chat-settle)
   (keymap-set romacs-agent-log-mode-map "C-c r" #'romacs-agent-chat-resume)
+  (keymap-set romacs-agent-log-mode-map "C-c f" #'romacs-agent-chat-fork)
   (keymap-set romacs-agent-log-mode-map "C-c C-r" #'fatfingererr/agent-chat-rename))
 
 (when (eq system-type 'windows-nt)
