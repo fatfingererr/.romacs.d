@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Authorize push to origin/master
+# key: pp
+# --
+I authorize you to push to origin/master.$0
