@@ -48,6 +48,10 @@
   ;; w: window and view
   "w f e" #'fatfingererr/follow-tail-on     ; e: enable
   "w f d" #'fatfingererr/follow-tail-off    ; d: disable
+  "w [" #'fatfingererr/window-widen
+  "w ]" #'fatfingererr/window-narrow
+  "w {" #'fatfingererr/window-heighten
+  "w }" #'fatfingererr/window-shorten
   ;; x: misc
   "x s" #'mark-paragraph                    ; the block point is in
   "x a ;" #'fatfingererr/align-repeat-semicolon
@@ -64,7 +68,8 @@
     (keymap-global-set (format "M-%d" window-number)
                        (lambda ()
                          (interactive)
-                         (fatfingererr/select-numbered-window window-number)))))
+                         (fatfingererr/select-numbered-window
+                          window-number current-prefix-arg)))))
 (keymap-global-set "M-g TAB" #'fatfingererr/quick-goto-define)
 (keymap-global-set "M-g h" #'fatfingererr/goto-function-line)
 (keymap-global-set "M-g d" #'fatfingererr/goto-define)
