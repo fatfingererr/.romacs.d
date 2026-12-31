@@ -23,10 +23,12 @@
 (setq romacs-agent-codex-arguments
       '("-c" "approval_policy=\"on-request\"" "-c" "sandbox_mode=\"workspace-write\""))
 
+;; The romacs-git profile is defined in ~/.codex/config.toml.  Codex stores
+;; the profile name in each thread and reloads it on resume.  Romacs does not
+;; keep :romacs-git-write across restarts, so the definition must stay there.
 (defconst fatfingererr/agent-codex-git-arguments
   '("-c" "approval_policy=\"on-request\""
-    "-c" "default_permissions=\"romacs-git\""
-    "-c" "permissions.romacs-git.extends=\":workspace\""))
+    "-c" "default_permissions=\"romacs-git\""))
 
 (defun fatfingererr/agent-start-with-git (cwd &optional prompt title provider options)
   "Start an agent using the configured workspace profile for Codex."
