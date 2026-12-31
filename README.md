@@ -127,9 +127,9 @@ Weather is optional. It uses `wttrin` and `xterm-color` from the
 installed package path or local checkouts in `.eask/wttrin` and
 `.eask/xterm-color`. The installer does not populate `.eask/`.
 
-The Codex Git-profile launcher (`C-x C-a n`) requires a `romacs-git`
-permissions profile in the new machine's `~/.codex/config.toml`. Regular
-Codex sessions use the workspace sandbox without that profile.
+Both local Codex launchers, including `C-x C-a n`, request
+`danger-full-access` with `approval_policy = "never"`. Managed policies
+can restrict the permissions of a session.
 
 ## Keys
 

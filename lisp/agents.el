@@ -19,19 +19,40 @@
                 #'my/agent-native-env)))
 
 
-;; Keep workspace sandboxing and allow requests for protected paths such as .git.
-(setq romacs-agent-codex-arguments
-      '("-c" "approval_policy=\"on-request\"" "-c" "sandbox_mode=\"workspace-write\""))
-
-;; The romacs-git profile is defined in ~/.codex/config.toml.  Codex stores
-;; the profile name in each thread and reloads it on resume.  Romacs does not
-;; keep :romacs-git-write across restarts, so the definition must stay there.
+;; Use the same unrestricted local defaults for both Codex launchers.
 (defconst my/agent-codex-args
-  '("-c" "approval_policy=\"on-request\""
-    "-c" "default_permissions=\"romacs-git\""))
+  '("-c" "approval_policy=\"never\""
+    "-c" "sandbox_mode=\"danger-full-access\"")
+  "Launch options for local Codex sessions with full access and no approval prompts.")
+
+(setq romacs-agent-codex-arguments my/agent-codex-args)
+
+(defun my/codex-full-once ()
+  "Run the Windows PowerShell script once to set local Codex defaults.
+The script backs up an existing config.toml, then enables full sandbox
+access and disables approvals for future Codex sessions.  Display the
+script output, including the config and backup paths, in *Codex Defaults*.
+Invoke with M-x my/codex-full-once."
+  (interactive)
+  (let ((ps (or (executable-find "powershell.exe")
+                (user-error "Windows PowerShell is unavailable")))
+        (script (expand-file-name "scripts/set-codex-full.ps1"
+                                  my/config-directory))
+        (buf (get-buffer-create "*Codex Defaults*")))
+    (with-current-buffer buf
+      (let ((inhibit-read-only t))
+        (erase-buffer)))
+    (let ((status (process-file ps nil (list buf t) nil
+                                "-NoProfile" "-NonInteractive" "-File" script)))
+      (display-buffer buf)
+      (unless (eql status 0)
+        (user-error "Codex defaults script failed (%s), see *Codex Defaults*"
+                    status)))))
 
 (defun my/agent-git-start (cwd &optional prompt title provider options)
-  "Start an agent using the configured workspace profile for Codex."
+  "Start an agent in CWD and display its session.
+Pass PROMPT, TITLE, PROVIDER and OPTIONS to the launcher.
+Bound to C-x C-a n; Codex uses the configured full-access launch options."
   (interactive (romacs-agent--start-arguments (romacs-agent--project-default)))
   (let ((session (romacs-agent-start cwd prompt title provider
                                     (plist-put options :romacs-git-write t))))
@@ -47,6 +68,38 @@
 
 (advice-add 'romacs-agent--argv :around #'my/agent-git-argv)
 (global-set-key (kbd "C-x C-a n") #'my/agent-git-start)
+
+(defvar my/fork-source nil
+  "Source session while Romacs constructs the options for a fork.")
+
+(defun my/agent-fork (original session)
+  "Call ORIGINAL to fork SESSION, making its settings available to the fork."
+  (let ((my/fork-source session))
+    (funcall original session)))
+
+(defun my/fork-options (original session)
+  "Return ORIGINAL's selection for SESSION with its fork permission settings.
+For Codex, copy the explicit launch profile flag and any selected mode.
+For Claude, prefer the reported current permission mode. Preserve plan mode."
+  (let ((wanted (funcall original session)))
+    (if (not (eq session my/fork-source))
+        wanted
+      (let* ((options (romacs-agent-options session))
+             (harness (romacs-agent-harness session))
+             (mode (if (eq harness 'claude)
+                       (or (romacs-agent-permission-mode session)
+                           (plist-get options :mode))
+                     (plist-get options :mode))))
+        (append wanted
+                (when mode (list :mode mode))
+                (when (plist-get options :plan) (list :plan t))
+                (when (and (eq harness 'codex)
+                           (plist-get options :romacs-git-write))
+                  (list :romacs-git-write t)))))))
+
+(with-eval-after-load 'romacs-agent-session
+  (advice-add 'romacs-agent-fork :around #'my/agent-fork)
+  (advice-add 'romacs-agent--wanted :around #'my/fork-options))
 
 ;; New Claude sessions run at effort xhigh unless their start says otherwise.
 ;; No :model here: Claude Code's own default model is used.
