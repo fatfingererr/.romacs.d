@@ -656,8 +656,10 @@ initialization. Disk results have no live buffer tick. Use explicit positions."
 
 (defun fatfingererr/agent-source-search (regexp scope &optional limit)
   "Return matching source lines for REGEXP in local SCOPE.
-SCOPE is one .el file, a list of .el files, or a directory of .el
-sources searched recursively. Prefer visiting buffers, respecting
+SCOPE is a local source file, a list of files, or an Elisp directory.
+Explicit paths accept .el, .md, .rs, .py, .toml, .cpp, .hpp and CMakeLists.txt.
+Directory searches
+remain Elisp-only. Prefer visiting buffers, respecting
 their accessible range. LIMIT defaults to 16 and is capped at 40.
 Report :more when there are additional matches and :skipped for
 disk files that are unreadable, nonregular or larger than 262144 bytes."
@@ -667,14 +669,19 @@ disk files that are unreadable, nonregular or larger than 262144 bytes."
            (count 0)
            rows skipped more)
       (when (or (null paths) (seq-some #'file-remote-p paths))
-        (user-error "Expected local Elisp sources"))
+        (user-error "Expected local sources"))
       (when (and (stringp scope) (file-directory-p (car paths)))
         (setq paths (directory-files-recursively (car paths) "\\.el\\'")))
-      (unless (seq-every-p (lambda (path) (string-suffix-p ".el" path)) paths)
-        (user-error "Expected .el files"))
+      (unless (seq-every-p
+               (lambda (path)
+                 (or (equal (file-name-nondirectory path) "CMakeLists.txt")
+                     (member (file-name-extension path)
+                             '("el" "md" "rs" "py" "toml" "cpp" "hpp"))))
+               paths)
+        (user-error "Expected supported source files or CMakeLists.txt"))
       (catch 'full
         (dolist (file (delete-dups paths))
-          (let ((live (get-file-buffer file)))
+          (let ((live (or (get-file-buffer file) (find-buffer-visiting file))))
             (with-temp-buffer
               (let ((source
                      (or live

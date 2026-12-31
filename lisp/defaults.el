@@ -21,20 +21,35 @@
 
 ;; Windows FIND.EXE cannot enumerate files. Use Git for Windows' GNU
 ;; find and Bash for xref directory searches, including Elisp references.
-(when (and (eq system-type 'windows-nt)
-           (file-executable-p "C:/Program Files/Git/bin/bash.exe")
-           (file-executable-p "C:/Program Files/Git/usr/bin/find.exe")
-           (executable-find "grep"))
+(when (eq system-type 'windows-nt)
+  (defun fatfingererr/git-gnu-tools ()
+    "Locate the matching Bash, GNU find and grep shipped beside Git for Windows."
+    (when-let* ((git (executable-find "git.exe"))
+                (bin (file-name-directory git)))
+      (let* ((base (expand-file-name "../" bin))
+             (tools (mapcar (lambda (p) (expand-file-name p base))
+                            '("bin/bash.exe" "usr/bin/find.exe" "usr/bin/grep.exe"))))
+        (and (seq-every-p #'file-executable-p tools) tools))))
+
   (defun fatfingererr/xref-with-gnu-find (search regexp files dir ignores &optional delimited)
-    (if (file-remote-p dir)
-        (funcall search regexp files dir ignores delimited)
-      (require 'grep)
-      (let ((shell-file-name "C:/Program Files/Git/bin/bash.exe")
-            (shell-command-switch "-c")
-            (grep-find-use-xargs nil)
-            (grep-find-template
-             "'C:/Program Files/Git/usr/bin/find.exe' -H <D> <X> -type f <F> -exec grep <C> -nH --null -e <R> {} +"))
-        (funcall search regexp files dir ignores delimited))))
+    (if-let* ((tools (and (not (file-remote-p dir)) (fatfingererr/git-gnu-tools))))
+        (progn
+          (require 'grep)
+          (defvar grep-host-defaults-alist)
+          (defvar grep-find-use-xargs)
+          (defvar grep-find-template)
+          (let* ((shell-file-name (car tools))
+                 (shell-command-switch "-c")
+                 (exec-path (cons (file-name-directory (cadr tools)) exec-path))
+                 ;; Keep cached host settings from overriding this local template.
+                 (grep-host-defaults-alist nil)
+                 (grep-find-use-xargs nil)
+                 (grep-find-template
+                  (format "%s -H <D> <X> -type f <F> -exec %s <C> -nH --null -e <R> {} +"
+                          (shell-quote-argument (cadr tools) t)
+                          (shell-quote-argument (caddr tools) t))))
+            (funcall search regexp files dir ignores delimited)))
+      (funcall search regexp files dir ignores delimited)))
   (with-eval-after-load 'xref
     (advice-add 'xref-matches-in-directory :around #'fatfingererr/xref-with-gnu-find)))
 

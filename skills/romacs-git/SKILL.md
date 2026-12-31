@@ -8,6 +8,11 @@ Run Git through the live Romacs editor with an explicit repository directory and
 </objective>
 
 <quick_start>
+For project-local Romacs files always use `(fatfingererr/project-local-init root)`
+before writing under `.romacs/`. This explicit setup verifies the worktree root,
+rejects already tracked paths and checks Git's local `/.romacs/` exclusion.
+Require `:ignored t`. Never untrack files automatically or stage this directory.
+
 Call the Romacs MCP eval tool (`romacs_eval`) with a focused form. Use the known repository directory, or resolve it from a relevant live buffer with `locate-dominating-file` and verify it with Git. For example:
 
 ```elisp

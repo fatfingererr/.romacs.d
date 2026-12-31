@@ -1,4 +1,4 @@
-;;; agent-project.el --- Versioned read-only project reports -*- lexical-binding: t; -*-
+;;; agent-project.el --- Project reports and explicit verification commands -*- lexical-binding: t; -*-
 
 (require 'agent-runtime-work)
 
@@ -165,6 +165,107 @@ No provider request is made here. Keep one row per label."
 
 (fatfingererr/runtime-register 'project-git "Worktree status [root, expected]" #'fatfingererr/project-git)
 (fatfingererr/runtime-register 'project-files "File index [root, contains, limit, expected]" #'fatfingererr/project-files)
+
+(defun fatfingererr/project-local-init (root)
+  "Create ROOT/.romacs/ only after verifying its local Git exclusion.
+ROOT must be an authorized local Git worktree root.  Never untrack files,
+edit shared ignore rules or evaluate project code.  Return paths and status."
+  (interactive "DGit worktree root: ")
+  (unless (and (stringp root) (file-name-absolute-p root))
+    (user-error "Supply an explicit absolute worktree root"))
+  (let* ((dir (ffp--root root))
+         (top (string-trim-right (ffp--git dir "rev-parse" "--show-toplevel")))
+         (local (expand-file-name ".romacs" dir))
+         (rule "/.romacs/")
+         (exclude (expand-file-name
+                   (string-trim-right (ffp--git dir "rev-parse" "--git-path" "info/exclude"))
+                   dir))
+         (info (file-name-directory exclude))
+         (live (find-buffer-visiting exclude))
+         added)
+    (unless (file-equal-p dir top) (user-error "Select the Git worktree root"))
+    (when (or (file-symlink-p local)
+              (and (file-exists-p local) (not (file-directory-p local)))
+              (file-symlink-p (directory-file-name info)) (file-symlink-p exclude)
+              (and (file-exists-p exclude) (not (file-regular-p exclude))))
+      (user-error "Expected ordinary .romacs directory and Git exclude file"))
+    (unless (string-empty-p (ffp--git dir "ls-files" "-z" "--" ".romacs"))
+      (user-error "Already tracked under .romacs, resolve the index explicitly"))
+    (when (and live (buffer-modified-p live))
+      (user-error "Save or reconcile the visiting Git exclude buffer first"))
+    (with-temp-buffer
+      (set-buffer-multibyte nil)
+      (when (file-exists-p exclude) (insert-file-contents-literally exclude))
+      (goto-char (point-min))
+      (let ((case-fold-search nil))
+        (unless (re-search-forward (concat "^" (regexp-quote rule) "\r?$") nil t)
+          (make-directory info t)
+          (let ((coding-system-for-write 'no-conversion))
+            (write-region (concat (unless (or (= (buffer-size) 0) (eq (char-before (point-max)) ?\n))
+                                    "\n")
+                                  rule "\n") nil exclude 'append 'silent))
+          (setq added t))))
+    ;; A trailing slash alone can match even when !.romacs/ re-includes files.
+    (let ((probe ".romacs/.romacs-ignore-probe"))
+      (unless (equal probe (condition-case nil
+                               (string-trim-right (ffp--git dir "check-ignore" "--" probe))
+                             (user-error nil)))
+        (user-error "Git did not confirm .romacs/ exclusion. Check overriding ignore rules")))
+    (make-directory local t)
+    (let ((result (list :directory (file-name-as-directory local)
+                        :exclude exclude :added added :ignored t)))
+      (when (called-interactively-p 'interactive) (message "%S" result))
+      result)))
+
+(defun fatfingererr/project-read (root name reader)
+  "Call READER at the start of ROOT-relative NAME with source metadata.
+Use a complete visiting buffer, including unsaved edits, or read from disk.
+READER takes no arguments.  Return :value, :source, :modified and :sha256."
+  (let* ((dir (ffp--root root))
+         (file (expand-file-name name dir)))
+    (unless (and (not (file-name-absolute-p name)) (not (file-remote-p file))
+                 (file-in-directory-p (file-truename file) dir))
+      (user-error "Expected a relative project input"))
+    (let ((live (or (get-file-buffer file) (find-buffer-visiting file))))
+      (with-temp-buffer
+        (unless live (insert-file-contents file))
+        (with-current-buffer (or live (current-buffer))
+          (when (buffer-narrowed-p) (user-error "Partial input: %s" name))
+          (save-match-data
+            (save-excursion
+              (goto-char (point-min))
+              (let ((buffer-read-only t))
+                (list :source (if live 'buffer 'disk)
+                      :modified (and live (buffer-modified-p))
+                      :sha256 (secure-hash 'sha256 (current-buffer))
+                      :value (funcall reader))))))))))
+
+(defun fatfingererr/project-check (root program args &optional subdir)
+  "Run authorized PROGRAM with separate string ARGS on saved files in ROOT.
+Optional SUBDIR selects a working directory within ROOT.  Report unsaved
+paths and the last 800 characters of combined output.  May write artifacts."
+  (let* ((dir (ffp--root root))
+         (default-directory (if subdir (ffp--root (expand-file-name subdir dir)) dir))
+         (coding-system-for-read 'utf-8))
+    (unless (or (file-equal-p default-directory dir)
+                (file-in-directory-p default-directory dir))
+      (user-error "Check directory outside project"))
+    (unless (and (stringp program) (proper-list-p args) (seq-every-p #'stringp args))
+      (user-error "Pass a program and a list of string arguments"))
+    (unless (executable-find program) (user-error "Missing executable: %s" program))
+    (let ((unsaved (delq nil (mapcar
+                              (lambda (b)
+                                (let ((file (buffer-file-name b)))
+                                  (when (and file (buffer-modified-p b)
+                                             (not (file-remote-p file))
+                                             (file-in-directory-p file dir))
+                                    (file-relative-name file dir))))
+                              (buffer-list)))))
+      (with-temp-buffer
+        (let ((status (apply #'process-file program nil '(t t) nil args)))
+          (list :source 'disk :unsaved unsaved :status status
+                :summary (string-trim (buffer-substring-no-properties
+                                       (max (point-min) (- (point-max) 800)) (point-max)))))))))
 
 (provide 'agent-project)
 ;;; agent-project.el ends here

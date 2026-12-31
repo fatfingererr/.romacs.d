@@ -1,6 +1,6 @@
 ---
 name: query-romacs
-description: Queries live Romacs state and analyzes Elisp syntax trees, bindings, references, calls and configuration links. Use for editor behavior, unsaved code, source navigation, change impact, and reading GitHub issues through Elisp to draft replies.
+description: Queries live Romacs buffers, Markdown and source files, Elisp ASTs, runtime bindings and project reports. Covers project-local .romacs helpers, source navigation, change impact and GitHub issue reply drafts.
 ---
 
 <objective>
@@ -8,6 +8,19 @@ Let the running editor answer the next question. Select, join, count or compare
 data in Elisp. Pass the result of the last form directly to the model as a
 small plist, list of rows or scalar. Re-query when the answer can change.
 </objective>
+
+<project_local>
+Keep only reusable, project-independent code in .romacs.d. Put checkout-specific
+rules, paths, commands and examples under ROOT/.romacs/ or in project guidance.
+For every Git project, before creating or updating local helpers, read the
+romacs-git skill and run `(fatfingererr/project-local-init root)` through
+romacs_eval with the absolute authorized worktree root. Require `:ignored t`.
+If blocked, report the reason. Never stage that directory or modify shared
+ignore rules. A read-only inspection needs no initialization or writes.
+Inspect trusted local source before explicitly loading a named file, e.g.
+`(load (expand-file-name ".romacs/checks.el" root) nil t t)`. Never auto-load
+checkout code. Keep project commands out of the global runtime registry.
+</project_local>
 
 <runtime_reuse>
 For reusable rules and calculations, read (fatfingererr/agent-skill 'domain-logic)
@@ -36,7 +49,7 @@ Check (fatfingererr/runtime-index) before defining a helper. For an external
 worktree use (fatfingererr/runtime-run 'project-git root). For visible file
 names use (fatfingererr/runtime-run 'project-files root "docs/" 3). Pass the
 prior :handle last to require a fresh match. Return just needed :result fields.
-Keep one-offs local. Review repetitions for runtime-register. Never turn
+Keep one-offs local. Consider runtime-register only for shared, project-independent read-only reports. Never turn
 history into code or cache writes. For handoffs the planner reads
 (fatfingererr/agent-skill 'manage-romacs-plan) once. Send minimal worker briefs.
 Use logical-reasoning for release gates and versioned evidence as well.
@@ -67,6 +80,9 @@ with-current-buffer and query those fields directly.
 </quick_start>
 
 <routing>
+- Before scripting a project inventory, use `(plist-get (fatfingererr/runtime-run 'project-files root "docs/" 3) :result)`. For filenames under one folder use `directory-files`. For a binary comparison use `insert-file-contents-literally` in temporary unibyte buffers and compare hashes. Read JSON with `json-parse-buffer` in the visiting buffer or a temporary buffer.
+- For explicit source files use `(fatfingererr/agent-source-search "install" (expand-file-name "README.md" root) 3)`. It prefers visiting buffers including unsaved edits. Directory recursion is Elisp-only. Inspect :skipped for large files. Use agent-file-query for Elisp references and calls.
+- For complete project inputs use `(fatfingererr/project-read root "README.md" #'buffer-size)` for :value, :source, :modified and :sha256. For an authorized external check use `(fatfingererr/project-check root "cmake" '("--version"))`. Check :unsaved, :status and :summary. Commands can write files, so keep them out of read-only reports.
 - For filenames in a known directory use `(directory-files (expand-file-name "lisp" fatfingererr/config-directory) nil "module\\|key")`. For the canonical workspace path use `(file-truename fatfingererr/config-directory)`.
 - For a command you would run with rg (including `rg --files`), read `(fatfingererr/agent-skill 'romacs-commands)` through romacs_eval. Use `fatfingererr/agent-rg` for rg-specific file selection or disk searches. Use `fatfingererr/agent-source-search` for Elisp searches that should see unsaved edits.
 - For location, use agent-context. :forms gives up to eight enclosing Lisp

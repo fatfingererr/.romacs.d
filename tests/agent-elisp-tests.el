@@ -123,6 +123,22 @@
            (q (fatfingererr/agent-file-query file 'definitions "fatfingererr/agent-context")))
       (check 'file (and (eq (plist-get q :source) (if before 'buffer 'disk))
                         (eq before (get-file-buffer file)) (= (plist-get q :total) 1))))
+    (dolist (ext '("md" "rs" "py" "toml" "cpp" "hpp"))
+      (with-temp-buffer
+        (insert "hidden match\nvisible match\n")
+        (narrow-to-region 14 (point-max))
+        (let* ((buffer-file-name
+                (concat (make-temp-name (expand-file-name "qr-unsaved-" temporary-file-directory))
+                        "." ext))
+               (pos (point))
+               (q (fatfingererr/agent-source-search "match" buffer-file-name))
+               (rows (plist-get q :rows)))
+          (check 'explicit-source
+                 (and (= (length rows) 1) (eq 'buffer (nth 2 (car rows)))
+                      (equal "visible match" (nth 3 (car rows)))
+                      (= 14 (point-min)) (= pos (point)))))))
+    (check 'reject-binary
+           (rejects (lambda () (fatfingererr/agent-source-search "x" "fixture.bin"))))
     (list :passed passed)))
 
 ;;; agent-elisp-tests.el ends here

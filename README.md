@@ -52,6 +52,7 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 | `agents.el` | Romacs agent harness arguments and accounts |
 | `agent-context.el` | [query-romacs](skills/query-romacs/SKILL.md) for local agent sessions, with on-demand buffer, syntax and symbol queries |
 | `agent-elisp.el` | Elisp syntax trees, scope analysis and bounded queries for definitions, references, calls and configuration links |
+| `agent-project.el` | Project inventories, live input snapshots, saved-file checks and local workspace setup |
 | `agent-runtime.el`, `agent-plan.el` | versioned shared reports and [selective handoffs](skills/manage-romacs-plan/SKILL.md) |
 | `agent-logic.el`, `agent-logic-view.el` | [executable skill](skills/logical-reasoning/SKILL.md), [architecture](docs/tractatus-runtime/ARCHITECTURE.md) and evidence inspector. Try `M-x fatfingererr/logic-demo` |
 | `agent-runtime-work.el`, `agent-runtime-tree.el` | [Domain logic](skills/domain-logic/SKILL.md) by [Tractatus chapter](docs/tractatus-runtime/EMACS_UI_DESIGN.md#runtime-tree). Press `M-m f e t`, then `a` to expand, `x` for domain sessions, `d` for diagnostics or `f` for the full registry |
@@ -67,6 +68,17 @@ echo '(load (expand-file-name "~/.romacs.d/init.el") nil t)' >> ~/.config/romacs
 | `follow-tail.el` | keeping a buffer's windows at its end, as `tail -f`; a command in it pauses that for 5 seconds |
 | `memo.el` | opening `memo.org` at startup |
 | `keys.el` | every personal key: the `M-m` leader and kept Spacemacs keys |
+
+## Project-local Romacs files
+
+Keep shared helpers independent of a particular checkout. Every Git project
+uses its own `.romacs/` for local Elisp, build recipes and project rules.
+Before writing them, run `M-x fatfingererr/project-local-init` on the worktree
+root or call `(fatfingererr/project-local-init root)`. The command adds
+`/.romacs/` to Git's local `info/exclude` once, checks it with Git and creates
+the directory. It rejects tracked files and leaves team ignore rules alone.
+Linked worktrees can share the same Git exclude file. Local helpers do not
+travel with a clone. Load only reviewed files explicitly in the intended project.
 
 ## Packages
 
