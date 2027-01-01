@@ -19,6 +19,24 @@
                 #'my/agent-native-env)))
 
 
+;; Romacs VM rejects annotation hooks even when an explicit string is
+;; written.  md-mode only reconstructs Markdown for a whole-buffer write.
+(defun my/md-string-write (write start &rest args)
+  "Call WRITE with START and ARGS, omitting md-mode's no-op hook for strings.
+Preserve other annotation hooks and pass buffer writes through unchanged."
+  (if (and (stringp start)
+           (memq 'md-mode--annotate-write write-region-annotate-functions))
+      (let* ((hooks (remq 'md-mode--annotate-write write-region-annotate-functions))
+             (write-region-annotate-functions
+              (unless (and (equal hooks '(t))
+                           (null (default-value 'write-region-annotate-functions)))
+                hooks)))
+        (apply write start args))
+    (apply write start args)))
+
+(when (featurep 'romacs)
+  (advice-add 'write-region :around #'my/md-string-write))
+
 ;; Use the same unrestricted local defaults for both Codex launchers.
 (defconst my/agent-codex-args
   '("-c" "approval_policy=\"never\""

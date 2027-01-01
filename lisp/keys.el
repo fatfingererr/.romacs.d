@@ -18,6 +18,7 @@
  (define-keymap
   ;; a: agent
   "a e" #'my/agent-run-line
+  "a h" #'romacs-agent-chat-handoff
   "a t" #'my/agent-tool-view
   ;; b: browse
   "b p" #'browse-url-at-point
