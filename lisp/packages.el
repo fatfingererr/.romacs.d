@@ -35,6 +35,7 @@
 (use-package md-mode
   :vc (:url "https://github.com/yibie/md-mode")
   :mode ("\\.md\\'" . md-mode)
+  :hook (md-mode . visual-line-mode)
   :custom (md-render-wrap-lines t))
 
 (with-eval-after-load 'romacs-markdown-mode
