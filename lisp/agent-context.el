@@ -40,18 +40,25 @@
   (add-hook 'romacs-agent-directory-functions #'my/agent-dir-note t))
 
 (defun my/agent-skill (&optional skill)
-  "Return local SKILL text.  Default to query-romacs."
-  (let* ((name (pcase skill
-                 ((or 'nil 'query-romacs) "query-romacs")
-                 ('manage-romacs-plan "manage-romacs-plan")
-                 ('logical-reasoning "logical-reasoning")
-                 ('domain-logic "domain-logic")
-                 ('romacs-commands "romacs-commands")
-                 ('romacs-git "romacs-git")
-                 ('romacs-github "romacs-github")
-                 (_ (user-error "Unknown Romacs skill: %s" skill))))
-         (file (expand-file-name (concat "skills/" name "/SKILL.md")
-                                 my/config-directory)))
+  "Return SKILL text, preferring a visiting buffer including unsaved edits.
+SKILL is a symbol or string, optionally prefixed with $ or /, and
+defaults to query-romacs.  Search Romacs skills before user-installed
+agent skills.  Reject unknown names and paths without visiting files."
+  (let* ((id (or skill 'query-romacs))
+         (raw (if (symbolp id) (symbol-name id) id))
+         (name (cond
+                 ((equal raw "/romacs-plan") "plan")
+                 ((equal raw "/unittes") "unittest")
+                 ((stringp raw)
+                  (let ((s (if (string-match-p "\\`[$/]" raw) (substring raw 1) raw)))
+                    (and (string-match-p "\\`[a-z0-9]+\\(?:-[a-z0-9]+\\)*\\'" s) s)))))
+         (file (and name
+                    (locate-file (concat name "/SKILL.md")
+                                 (list (expand-file-name "skills" my/config-directory)
+                                       (expand-file-name "~/.agents/skills"))
+                                 '("") #'file-regular-p))))
+    (unless file
+      (user-error "Unknown Romacs skill: %s" skill))
     (if-let* ((buffer (get-file-buffer file)))
         (with-current-buffer buffer
           (buffer-substring-no-properties (point-min) (point-max)))
