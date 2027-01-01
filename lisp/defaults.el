@@ -54,4 +54,16 @@
     (advice-add 'xref-matches-in-directory :around #'my/xref-gnu-find)))
 
 
+(defun my/kill-temp-buffer (kill &optional buffer-or-name)
+  "Call KILL on BUFFER-OR-NAME, skipping queries for buffers prefixed *temp*.
+BUFFER-OR-NAME defaults to the current buffer.  The C-x k binding for `kill-buffer' also uses this rule."
+  (let ((buf (if buffer-or-name (get-buffer buffer-or-name) (current-buffer))))
+    (if (and (buffer-live-p buf) (string-prefix-p "*temp*" (buffer-name buf)))
+        (with-current-buffer buf
+          (let ((kill-buffer-query-functions nil))
+            (funcall kill buf)))
+      (funcall kill buffer-or-name))))
+
+(advice-add 'kill-buffer :around #'my/kill-temp-buffer)
+
 ;;; defaults.el ends here
