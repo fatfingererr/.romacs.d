@@ -1,0 +1,12 @@
+# -*- mode: snippet -*-
+# name: Implement and verify changes locally
+# key: hcode
+# --
+Implement the requested changes in this turn. Follow the approach you recommend, make routine implementation decisions yourself, and proceed without asking for confirmation or presenting options for me to choose from. Carry the work through implementation and verification before replying.
+
+1. Review the relevant code and repository guidance, then make the changes directly. Keep the work within the requested scope and follow the project's existing conventions.
+2. Keep the changes local. Do not create Git commits or open pull requests at any point during this task. Leave the resulting changes in the working tree for review.
+3. Write comments and docstrings for future readers. Explain stable behavior, interface contracts, invariants, or design choices that help someone understand and maintain the code. Omit dates, plans, milestones, change summaries, migration narratives, and development history from source comments. Keep task-specific context in the final summary.
+4. Run the relevant checks and fix issues introduced by the changes. Finish any independent work even if a check is blocked. In your final reply, briefly summarize what you completed, what you verified, and any concrete limitations.
+
+$0

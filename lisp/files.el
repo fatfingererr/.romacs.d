@@ -6,6 +6,17 @@
   (let ((default-directory (file-name-as-directory (expand-file-name "~"))))
     (call-interactively #'find-file)))
 
+(defun my/copy-file-path ()
+  "Copy the current buffer's absolute file path and display it.
+Use M-m c p, then C-y to paste the path from the kill ring.
+Signal a user error if the buffer does not visit a file."
+  (interactive)
+  (unless buffer-file-name
+    (user-error "This buffer does not visit a file"))
+  (let ((path (expand-file-name buffer-file-name)))
+    (kill-new path)
+    (message "Copied %s" path)))
+
 (defun my/open-init ()
   "Open the init.el in the personal Romacs configuration directory."
   (interactive)

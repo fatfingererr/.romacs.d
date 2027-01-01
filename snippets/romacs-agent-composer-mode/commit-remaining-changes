@@ -1,0 +1,12 @@
+# -*- mode: snippet -*-
+# name: Commit remaining changes and clean up leftovers
+# key: allc
+# --
+Review the remaining staged, unstaged, and untracked changes in this repository. Use the task context and repository guidelines to decide what belongs in version control.
+
+1. Inspect the staged and unstaged diffs and review relevant untracked files. Include any required tests, documentation, or configuration that are part of the work, and keep unrelated changes intact.
+2. Stage the changes that belong in version control, run the relevant checks, and create focused commits with clear messages. If a file mixes related and unrelated edits, stage only the relevant hunks.
+3. Remove confirmed temporary files, scratch files, and generated artifacts that this task created and no longer needs. If an out-of-scope change is staged, unstage it while preserving the working copy. Leave files in place when ownership or purpose is uncertain, and flag them for review.
+4. Check Git status again. Report the commits created, the checks run, the files removed, and anything intentionally left uncommitted or awaiting a decision.
+
+$0
