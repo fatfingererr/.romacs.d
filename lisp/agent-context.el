@@ -76,7 +76,8 @@ agent skills.  Reject unknown names and paths without visiting files."
 A nil PATTERN lists files.  PATHS are search roots and GLOBS are rg
 include or exclude patterns.  Return :status, :source, :lines and :more.
 LIMIT bounds returned lines and defaults to 20.  Exit status 1 means
-no matches.  Use agent-source-search to include unsaved Elisp changes."
+no matches.  Use `my/agent-search' for unsaved Elisp changes or
+`my/project-read' for a complete project file of any source type."
   (let ((default-directory (file-name-as-directory (expand-file-name directory)))
         (program (or (executable-find "rg") (user-error "Cannot find rg on exec-path")))
         (limit (or limit 20))
