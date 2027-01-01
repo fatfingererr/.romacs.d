@@ -55,7 +55,7 @@
   "w {" #'my/window-heighten
   "w }" #'my/window-shorten
   ;; x: misc
-  "x s" #'mark-paragraph                    ; the block point is in
+  "x s" #'my/select-block
   "x a ;" #'my/align-semicolon
   "x a ," #'my/align-comma))
 (keymap-global-set "M-m" my/leader-map)
@@ -203,5 +203,11 @@ Open other targets with `my/open-external'."
       (call-interactively #'my/open-external))))
 
 (keymap-global-set "M-o" #'my/open-target)
+
+;; Start after the keymap is ready so the helper sees the final bindings.
+(when (eq system-type 'windows-nt)
+  (load (expand-file-name "romacs-english-keyboard.el"
+                          (file-name-directory load-file-name)) nil t t)
+  (romacs-english-keyboard-start))
 
 ;;; keys.el ends here

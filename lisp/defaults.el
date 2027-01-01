@@ -66,4 +66,22 @@ BUFFER-OR-NAME defaults to the current buffer.  The C-x k binding for `kill-buff
 
 (advice-add 'kill-buffer :around #'my/kill-temp-buffer)
 
+(defun my/kill-temp-ask (ask buffer)
+  "Kill a *temp* BUFFER directly, or call ASK for other buffers.
+This skips the confirmation in `kill-some-buffers' and related commands."
+  (if (and (buffer-live-p buffer) (string-prefix-p "*temp*" (buffer-name buffer)))
+      (kill-buffer buffer)
+    (funcall ask buffer)))
+
+(advice-add 'kill-buffer-ask :around #'my/kill-temp-ask)
+
+(defun my/kill-temp-save (ask buffer)
+  "Allow killing a modified *temp* BUFFER without asking or saving it.
+Call ASK for other buffers so their save and discard prompts still apply."
+  (if (and (buffer-live-p buffer) (string-prefix-p "*temp*" (buffer-name buffer)))
+      t
+    (funcall ask buffer)))
+
+(advice-add 'kill-buffer--possibly-save :around #'my/kill-temp-save)
+
 ;;; defaults.el ends here

@@ -52,4 +52,25 @@ error if point is outside a complete block."
     (kill-new body)
     (message "Copied fenced block")))
 
+(defun my/select-block ()
+  "Select the contiguous nonblank lines around point.
+Use M-m x s to move point to the first line and activate the region
+through the end of the last line.  Lines containing only spaces or
+tabs separate blocks.  Signal a user error on a blank line."
+  (interactive)
+  (let ((blank "^[ \t]*$") beg end)
+    (save-excursion
+      (beginning-of-line)
+      (when (looking-at-p blank)
+        (user-error "Point is on a blank line"))
+      (setq beg (if (re-search-backward blank nil t)
+                    (line-beginning-position 2)
+                  (point-min)))
+      (goto-char beg)
+      (setq end (if (re-search-forward blank nil t)
+                    (line-end-position 0)
+                  (point-max))))
+    (goto-char beg)
+    (push-mark end t t)))
+
 ;;; files.el ends here
