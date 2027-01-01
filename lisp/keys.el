@@ -189,6 +189,7 @@
 
 (defun my/open-target ()
   "Use M-o to open the target at point.
+Open HTTP and HTTPS URLs in the system's default browser.
 On Windows, open local directories in Explorer. Visit readable local
 text and image files in Romacs.
 Recognize chat and Markdown links, Dired entries and paths at point.
@@ -204,7 +205,8 @@ Open other targets with `my/open-external'."
                      (and (derived-mode-p 'dired-mode)
                           (dired-get-filename nil t))
                      (ffap-guesser)))
-         (file (when (and (stringp target) (not (ffap-url-p target)))
+         (url (when (stringp target) (ffap-url-p target)))
+         (file (when (and (stringp target) (not url))
                  (expand-file-name
                   (if (and (eq system-type 'windows-nt)
                            (string-match-p "\\`/[[:alpha:]]:/" target))
@@ -213,7 +215,15 @@ Open other targets with `my/open-external'."
                   (if (derived-mode-p 'romacs-agent-log-mode)
                              (romacs-agent-log-links--base-dir)
                            default-directory)))))
-    (cond ((and file (eq system-type 'windows-nt)
+    (cond ((and url (string-match-p "\\`https?://" target))
+           (require 'browse-url)
+           (if (and (eq system-type 'windows-nt)
+                    (not (fboundp 'w32-shell-execute)))
+               (start-process "romacs-browser" nil "rundll32.exe"
+                              "url.dll,FileProtocolHandler"
+                              (browse-url-encode-url target))
+             (browse-url-default-browser target)))
+          ((and file (eq system-type 'windows-nt)
                 (not (file-remote-p file)) (file-directory-p file))
            (start-process "romacs-explorer" nil "explorer.exe"
                           (subst-char-in-string ?/ 92 (file-local-name file))))

@@ -15,14 +15,24 @@
   (expand-file-name "prompt-active" romacs-english-keyboard--directory))
 
 (defun romacs-english-keyboard--retain ()
-  (with-temp-file (romacs-english-keyboard--marker)))
+  (when romacs-english-keyboard--directory
+    ;; Windows can remove the temporary directory while the helper is alive.
+    ;; A marker failure must never interrupt the command loop.
+    (condition-case nil
+        (let ((marker (romacs-english-keyboard--marker)))
+          (unless (file-exists-p marker)
+            (make-directory romacs-english-keyboard--directory t)
+            (write-region "" nil marker nil 'silent)))
+      (file-error nil))))
 
 (defun romacs-english-keyboard--release ()
   (unless (or romacs-english-keyboard--depth romacs-english-keyboard--confirming
               romacs-english-keyboard--prefix)
     (let ((marker (romacs-english-keyboard--marker)))
       (when (file-exists-p marker)
-        (delete-file marker)))))
+        (condition-case nil
+            (delete-file marker)
+          (file-error nil))))))
 
 (defun romacs-english-keyboard--enter ()
   (when (and (null romacs-english-keyboard--depth)
@@ -77,7 +87,10 @@
     (setq romacs-english-keyboard--depth nil
           romacs-english-keyboard--prefix nil)
     (romacs-english-keyboard--release)
-    (delete-directory romacs-english-keyboard--directory)
+    (when (file-directory-p romacs-english-keyboard--directory)
+      (condition-case nil
+          (delete-directory romacs-english-keyboard--directory)
+        (file-error nil)))
     (setq romacs-english-keyboard--directory nil)))
 
 ;;;###autoload
@@ -102,8 +115,11 @@ Retain English while reading prefix keys and in selected prompts."
                 :connection-type 'pipe
                 :noquery t
                 :sentinel (lambda (process _event)
-                            (unless (process-live-p process)
+                            (when (and (not (process-live-p process))
+                                       (equal (process-get process 'marker-directory)
+                                              romacs-english-keyboard--directory))
                               (romacs-english-keyboard--cleanup))))))
+          (process-put process 'marker-directory romacs-english-keyboard--directory)
           (setq romacs-english-keyboard--commands
                 (delq nil (mapcar #'key-binding
                                   (list (kbd "M-x") (kbd "M-:") (kbd "C-x b")))))
