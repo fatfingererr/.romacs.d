@@ -25,6 +25,9 @@ memo.org
 # Portable Windows tools installed locally
 /bin/
 
+# Independent Windows extension checkout
+/extensions/romacs-agent-web/
+
 # Local AI token statistics
 /.ai-usage/
 

@@ -32,6 +32,14 @@
 (use-package textui
   :vc (:url "https://github.com/yibie/textui"))
 
+;; The Web console can still show a plain URL if installation fails.
+(when (eq system-type 'windows-nt)
+  (condition-case err
+      (use-package qrencode
+        :vc (:url "https://github.com/ruediger/qrencode-el" :rev "v1.6")
+        :defer t)
+    (error (message "QR encoder unavailable: %s" (error-message-string err)))))
+
 (use-package md-mode
   :vc (:url "https://github.com/yibie/md-mode")
   :mode ("\\.md\\'" . md-mode)
