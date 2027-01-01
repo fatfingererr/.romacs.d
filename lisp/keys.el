@@ -104,12 +104,19 @@
 
 (with-eval-after-load 'romacs-markdown-mode
   (keymap-set romacs-markdown-mode-map "C-c v"
-              #'my/md-toggle-view))
+              #'my/md-toggle-view)
+  (with-eval-after-load 'which-key
+    (which-key-add-keymap-based-replacements romacs-markdown-mode-map
+      "C-c v" '("Markdown View" . my/md-toggle-view))))
 
 ;; Transcript text has its own keymap. The composer keeps its send key.
 (with-eval-after-load 'romacs-agent-log
   (keymap-set romacs-agent-log-mode-map "C-m" #'romacs-agent-log-composer)
-  (keymap-set romacs-agent-log-transcript-map "C-m" #'romacs-agent-log-composer))
+  (keymap-set romacs-agent-log-transcript-map "C-m" #'romacs-agent-log-composer)
+  (with-eval-after-load 'which-key
+    (dolist (map (list romacs-agent-log-mode-map romacs-agent-log-transcript-map))
+      (which-key-add-keymap-based-replacements map
+        "C-m" '("Open Composer" . romacs-agent-log-composer)))))
 
 
 (defun my/agent-cmd-finish ()
@@ -205,6 +212,75 @@ Open other targets with `my/open-external'."
       (call-interactively #'my/open-external))))
 
 (keymap-global-set "M-o" #'my/open-target)
+
+;; Keep the Which-Key labels short enough to scan at each prefix.
+(with-eval-after-load 'which-key
+  (which-key-add-key-based-replacements
+   "M-m" "Romacs"
+   "M-m a" "Agent"
+   "M-m a e" "Run Line"
+   "M-m a h" "Handoff"
+   "M-m a t" "Agent Tools"
+   "M-m b" "Browse"
+   "M-m b p" "Open URL"
+   "M-m b o" "Open Google"
+   "M-m c" "Copy"
+   "M-m c p" "Copy File Path"
+   "M-m f" "Files"
+   "M-m f f" "Find Home File"
+   "M-m f e" "Romacs Setup"
+   "M-m f e d" "Open Init"
+   "M-m f e c" "Copy Code Block"
+   "M-m f e R" "Reload Init"
+   "M-m f e t" "Runtime Tree"
+   "M-m i" "Insert"
+   "M-m i t" "Timestamp"
+   "M-m i r" "Update Revision"
+   "M-m i s" "Insert Snippet"
+   "M-m i S" "Snippets"
+   "M-m i S n" "New Snippet"
+   "M-m i e" "Emoticons"
+   "M-m i e e" "Pick Emoticon"
+   "M-m i e 1" "Happy"
+   "M-m i e 2" "Blank Stare"
+   "M-m i e 3" "Cry"
+   "M-m i e 4" "Laugh"
+   "M-m i e 5" "Shock"
+   "M-m i e 6" "Middle Finger"
+   "M-m i e 7" "Giggle"
+   "M-m i e 8" "Smoke"
+   "M-m i e 9" "Hit"
+   "M-m i e 0" "Helpless"
+   "M-m j" "Jump"
+   "M-m j i" "Symbol Index"
+   "M-m w" "Windows"
+   "M-m w f" "Follow Tail"
+   "M-m w f e" "Follow Tail On"
+   "M-m w f d" "Follow Tail Off"
+   "M-m w [" "Widen Window"
+   "M-m w ]" "Narrow Window"
+   "M-m w {" "Taller Window"
+   "M-m w }" "Shorter Window"
+   "M-m x" "Text Editing"
+   "M-m x s" "Select Block"
+   "M-m x a" "Align"
+   "M-m x a ;" "Align Semicolon"
+   "M-m x a ," "Align Comma"
+   "C-x C-a n" "Agent Worktree"
+   "C-c <left>" "Previous Layout"
+   "C-c <right>" "Next Layout"
+   "C-b" "Fix Whitespace"
+   "C-x 2" "Split Below"
+   "C-x 3" "Split Right"
+   "M-g TAB" "Quick Define"
+   "M-g h" "Function Start"
+   "M-g d" "Go to Define"
+   "M-g f" "Go to Function"
+   "M-o" "Open Target")
+  (dotimes (index 9)
+    (let ((number (1+ index)))
+      (which-key-add-key-based-replacements
+        (format "M-%d" number) (format "Window %d" number)))))
 
 ;; Start after the keymap is ready so the helper sees the final bindings.
 (when (eq system-type 'windows-nt)
