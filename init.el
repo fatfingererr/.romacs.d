@@ -66,6 +66,12 @@
     "keys")        ; every personal key, last: it binds the commands above
   "The modules in lisp/, in the order they load.")
 
+;; Select the agent store before any module opens a session database.
+(when (and (eq system-type 'windows-nt) (not noninteractive))
+  (condition-case err
+      (load (expand-file-name "lisp/agent-web.el" my/config-directory) nil t t)
+    (error (message "Romacs Web unavailable: %s" (error-message-string err)))))
+
 (let ((dir (expand-file-name "lisp" my/config-directory)))
   (dolist (module my/modules)
     (load (expand-file-name (concat module ".el") dir) nil t t)))
