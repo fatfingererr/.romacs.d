@@ -188,7 +188,9 @@
                       (not (search-forward (string 0) nil t))))))))
 
 (defun my/open-target ()
-  "Use M-o to visit a readable local text file at point in Romacs.
+  "Use M-o to open the target at point.
+On Windows, open local directories in Explorer. Visit readable local
+text and image files in Romacs.
 Recognize chat and Markdown links, Dired entries and paths at point.
 Open other targets with `my/open-external'."
   (interactive)
@@ -204,12 +206,20 @@ Open other targets with `my/open-external'."
                      (ffap-guesser)))
          (file (when (and (stringp target) (not (ffap-url-p target)))
                  (expand-file-name
-                  target (if (derived-mode-p 'romacs-agent-log-mode)
+                  (if (and (eq system-type 'windows-nt)
+                           (string-match-p "\\`/[[:alpha:]]:/" target))
+                      (substring target 1)
+                    target)
+                  (if (derived-mode-p 'romacs-agent-log-mode)
                              (romacs-agent-log-links--base-dir)
                            default-directory)))))
-    (if (and file (my/local-file-p file))
-        (find-file file)
-      (call-interactively #'my/open-external))))
+    (cond ((and file (eq system-type 'windows-nt)
+                (not (file-remote-p file)) (file-directory-p file))
+           (start-process "romacs-explorer" nil "explorer.exe"
+                          (subst-char-in-string ?/ 92 (file-local-name file))))
+          ((and file (my/local-file-p file))
+           (find-file file))
+          (t (call-interactively #'my/open-external)))))
 
 (keymap-global-set "M-o" #'my/open-target)
 
