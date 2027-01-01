@@ -60,6 +60,7 @@
     "follow-tail"  ; keeping a buffer's windows at its end
     "memo"         ; memo.org, opened at startup
     "startup-layout" ; place the dashboards, scratch buffer and memo
+    "exit-report"  ; previous process diagnostics
     "jump"         ; C++ Class::name jumps
     "command-history"
     "keys")        ; every personal key, last: it binds the commands above
