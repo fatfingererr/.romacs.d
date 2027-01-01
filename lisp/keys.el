@@ -178,11 +178,14 @@
                       (not (search-forward (string 0) nil t))))))))
 
 (defun my/open-target ()
-  "Visit an accessible local file at point, or open the target externally."
+  "Use M-o to visit a readable local text file at point in Romacs.
+Recognize chat and Markdown links, Dired entries and paths at point.
+Open other targets with `my/open-external'."
   (interactive)
   (require 'ffap)
   (let* ((link (cond ((derived-mode-p 'romacs-agent-log-mode)
-                      (romacs-agent-log-links--target-at (point)))
+                      (or (romacs-agent-log-links-at (point))
+                          (romacs-agent-log-links--target-at (point))))
                      ((derived-mode-p 'romacs-markdown-mode)
                       (romacs-markdown-link-at (point)))))
          (target (or (nth 3 link)

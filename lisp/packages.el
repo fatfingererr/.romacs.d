@@ -29,4 +29,15 @@
 (unless (featurep 'make-network-process '(:family ipv4))
   (setq package-archives nil))
 
+(use-package textui
+  :vc (:url "https://github.com/yibie/textui"))
+
+(use-package md-mode
+  :vc (:url "https://github.com/yibie/md-mode")
+  :mode ("\\.md\\'" . md-mode))
+
+(with-eval-after-load 'romacs-markdown-mode
+  (setq auto-mode-alist
+        (delete '("\\.md\\'" . romacs-markdown-mode) auto-mode-alist)))
+
 ;;; packages.el ends here
