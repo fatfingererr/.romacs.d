@@ -1,6 +1,6 @@
 # -*- mode: snippet -*-
 # name: Implement and verify changes locally
-# key: hcode
+# key: codingps
 # --
 Implement the requested changes in this turn. Follow the approach you recommend, make routine implementation decisions yourself, and proceed without asking for confirmation or presenting options for me to choose from. Carry the work through implementation and verification before replying.
 

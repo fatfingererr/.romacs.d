@@ -15,6 +15,12 @@
   :vc (:url "https://github.com/joaotavora/yasnippet")
   :config
   (setq yas-snippet-dirs (list (expand-file-name "snippets" my/config-directory)))
+  ;; CRLF in the package source can leave a leading newline and literal
+  ;; carriage returns in the template expanded by M-m i S n.
+  (when (stringp yas-new-snippet-default)
+    (setq yas-new-snippet-default
+          (string-replace "\r\n" "\n"
+                          (string-remove-prefix "\r\n" yas-new-snippet-default))))
   (yas-global-mode 1)
   ;; Prompt snippets live in snippets/romacs-agent-composer-mode/.
   (add-hook 'romacs-agent-composer-mode-hook #'my/yas-agent-input)
