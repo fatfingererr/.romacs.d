@@ -4,7 +4,7 @@
 
 ;; The configuration and extension use different Git object formats. Install
 ;; https://github.com/fatfingererr/romacs-agent-web.git as a separate checkout
-;; in extensions/romacs-agent-web at 9b041abeb4f820f05ef1ae1cb6b3c3e753252b50.
+;; in extensions/romacs-agent-web at 551cbbbb6cc54af2f4b5047f6a8532f0bec32b33.
 ;; Reuse matching persistent routes. New routes follow the editor process.
 
 (defvar my/web-auto t
@@ -18,7 +18,7 @@
 (defvar my/web-timer nil "Pending Web startup timer, or nil.")
 (defvar my/web-owner nil "Listener list created by Web startup, or nil.")
 (defconst my/web-log "*Romacs Web*"
-  "Background buffer for Web diagnostics and the pairing code.")
+  "Background buffer for Web diagnostics and the tailnet URL.")
 
 (defun my/web-root (root)
   "Return the sibling of agent ROOT reserved for this secondary editor."
@@ -63,32 +63,23 @@ Keep runtime sockets separate too, without changing XDG paths for other programs
           ((and python (not (string-match-p "/WindowsApps/" python))) python)
           (t (error "Install Python and run start-windows.cmd --check")))))
 
-(defface my/web-code
-  '((((class color) (background dark)) :foreground "#ffd580" :weight bold)
-    (((class color) (background light)) :foreground "#934100" :weight bold)
-    (t :weight bold :underline t))
-  "Emphasize the single-use code separately from connection status.")
-
 (defconst my/web-keywords
-  '(("^Pairing code (5 minutes): *\\([0-9]\\{8\\}\\)"
-     (0 'font-lock-keyword-face) (1 'my/web-code t))
-    ("^Serve ready:" . 'success)
+  '(("^Serve ready:" . 'success)
     ("^Romacs #[0-9]+" . 'bold)
     ("\\_<\\(localhost\\|tailnet HTTPS\\) \\([0-9]+\\)"
      (1 'shadow) (2 'font-lock-constant-face))
     ("^.*\\_<\\(failed\\|error\\|unavailable\\|cannot\\|missing\\)\\_>.*$" . 'error)
     ("^\\(Web\\|Serve\\) stopped:.*" . 'warning))
-  "Font Lock rules for service output. Never highlight unrelated digits as codes.")
+  "Font Lock rules for service output.")
 
 (define-derived-mode my/web-mode special-mode "Romacs Web"
-  "Follow Web output. Open URLs with RET or a click, and close the view with q.
-Press R to restart Web with a new pairing code, revoking the previous pairing."
+  "Follow Web output. Open URLs with RET or a click, and close the view with q."
   (buffer-disable-undo)
   (setq-local truncate-lines t)
   (setq-local font-lock-defaults '(my/web-keywords t t))
   (setq-local header-line-format
-              '("  " (:propertize "R" face my/web-code) "  New pairing code"
-                (:propertize " (disconnects phone)" face shadow)
+              '("  " (:propertize "Romacs Web" face bold)
+                (:propertize "  Tailscale Serve" face shadow)
                 "     " (:propertize "RET" face bold) "  Open link"
                 "     " (:propertize "q" face bold) "  Close view"))
   (setq-local goto-address-url-face 'link)
@@ -97,14 +88,11 @@ Press R to restart Web with a new pairing code, revoking the previous pairing."
   (define-key goto-address-highlight-keymap (kbd "RET") #'browse-url-at-point)
   (goto-address-mode 1))
 
-(define-key my/web-mode-map (kbd "R") #'my/web-renew)
-
 (defconst my/web-noise
   (concat "^\\(?:Check 'tailscale serve status'.*\\|tailscale serve --bg .*"
           "\\|https://[^ \r\n]+/ via 127\\.0\\.0\\.1:[0-9]+\\|Serve enabled: .*"
           "\\|Available within your tailnet:.*\\|https://[^ \r\n]+/\\||-- proxy .*"
-          "\\|Press Ctrl+C to exit\\.\\)\\r?\n"
-          "\\|   Ctrl\\+C to revoke and stop\\r?$")
+          "\\|Press Ctrl+C to exit\\.\\)\r?\n")
   "Launcher instructions superseded by the managed Serve URL and editor commands.")
 
 (defun my/web-style (start end)
@@ -158,8 +146,7 @@ Keep the original text available to the backend and proxy readiness checks."
           (delete-region start (next-single-property-change start 'my/web-qr nil (point-max))))))))
 
 (defun my/web-ready (host)
-  "Show the confirmed HTTPS address for HOST and its text QR code in the log.
-Encode only the URL. The single-use pairing code stays on the computer."
+  "Show the confirmed HTTPS address for HOST and its text QR code in the log."
   (let* ((url (format "https://%s/" host))
          (line (concat "Serve ready: " url "\n"))
          (inhibit-read-only t))
@@ -177,7 +164,7 @@ Encode only the URL. The single-use pairing code stays on the computer."
                                     'my/web-qr t 'rear-nonsticky t)))
             (error (my/web-note (format "QR unavailable: %s" (error-message-string err))))))))))
 
-(defun my/web-route (text host)
+(defun my/web-serve-state (text host)
   "Classify Serve status JSON TEXT for HOST as free, ready or occupied."
   (let* ((config (json-parse-string text))
          (tcp (gethash "TCP" config))
@@ -303,7 +290,7 @@ Reuse an existing mapping or hold a new one until Web stops."
           (my/web-command
            '("status" "--json")
            (lambda (text)
-             (pcase (my/web-route text host)
+             (pcase (my/web-serve-state text host)
                ('free (my/web-publish))
                ('ready (my/web-ready host))
                ('occupied (my/web-next))))))
@@ -368,7 +355,7 @@ Reuse an existing mapping or hold a new one until Web stops."
                           :filter #'my/web-output :sentinel #'my/web-exit)))))
 
 (defun my/web-try ()
-  "Try one port pair, discarding pairing codes from unsuccessful attempts."
+  "Try one port pair and clear stale output from previous attempts."
   (condition-case err
       (progn
         (with-current-buffer (my/web-buffer)
@@ -404,15 +391,8 @@ Reuse an existing mapping or hold a new one until Web stops."
     (when (and backend (process-live-p backend)) (delete-process backend)))
   (my/web-release))
 
-(defun my/web-renew ()
-  "Restart this editor's Web backend to issue a fresh single-use pairing code.
-R in the Web console disconnects the paired browser and invalidates its session."
-  (interactive)
-  (my/web-stop)
-  (my/web-start))
-
 (defun my/web-status ()
-  "Show the local Web console, including any pairing code or startup error."
+  "Show the Web console with the tailnet URL, QR code or startup error."
   (interactive)
   (unless (get-buffer my/web-log) (my/web-note "Web has not started."))
   (pop-to-buffer (my/web-buffer)))
