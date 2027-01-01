@@ -34,7 +34,8 @@
 
 (use-package md-mode
   :vc (:url "https://github.com/yibie/md-mode")
-  :mode ("\\.md\\'" . md-mode))
+  :mode ("\\.md\\'" . md-mode)
+  :custom (md-render-wrap-lines t))
 
 (with-eval-after-load 'romacs-markdown-mode
   (setq auto-mode-alist
