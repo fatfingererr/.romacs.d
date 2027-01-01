@@ -259,6 +259,34 @@ State when outer bindings are unavailable.
 </elisp_queries>
 
 <windows_queries>
+For a full disk or build-cleanup inventory, start with live buffer paths and
+project roots. Use the calls below before considering PowerShell or Python.
+
+- Volume totals and free bytes: `(my/agent-wmi-query "Win32_LogicalDisk"
+  '("DeviceID" "DriveType" "FreeSpace" "Size"))`. Filter DriveType 3
+  and the requested DeviceID in Lisp. Romacs may lack `disk-space-info`.
+- Running executables: `(my/agent-wmi-query "Win32_Process"
+  '("Name" "ProcessId" "ExecutablePath"))`. Filter rows in Lisp before
+  returning them. A missing executable path is unknown.
+- Root entries, hidden files, metadata and exact-path checks: use
+  `directory-files`, `file-attributes` and `file-exists-p`. For recursive
+  logical bytes use `(my/tree-usage "C:/example-project/target")`. To rank
+  a drive's children, list the root once, measure each child and sort
+  by :bytes. On large trees scope the paths and use a tool budget.
+  Report :links and :errors, and avoid treating logical bytes as space
+  that will necessarily be freed.
+- For worktrees, read romacs-git and query `worktree list --porcelain`,
+  `status --porcelain`, `merge-base --is-ancestor`, `check-ignore` and
+  `ls-files` directly through Git. Check live buffers and running programs
+  before recommending removal. An ignored directory can still contain
+  original local data. These probes are read-only and grant no permission
+  to delete. Respect any execution-policy rejection.
+- For Linux-only WSL data, invoke `wsl.exe` via `process-file` with
+  separate `-d`, distribution, `--exec`, program and argument strings.
+  For example, use `du -x -h -d 1 /home` as separate arguments. This
+  can start the distribution. Windows VHDX size and guest filesystem
+  usage are separate observations.
+
 Read selected fields from a local WMI class in the default `root/cimv2`
 namespace with `my/agent-wmi-query`. It returns a list of alists.
 

@@ -123,6 +123,35 @@ Return a plist with :status and :output.  The index is left untouched."
                                          "apply" "--cached" "--check" "-")))
         (list :status status :output (string-trim (buffer-string)))))))
 
+(defun my/tree-usage (path)
+  "Measure logical bytes beneath local PATH without following links.
+Return a plist with the absolute path, bytes, file count, skipped link
+count and inaccessible entry count.  Sizes are logical file lengths.
+For a drive breakdown call this on each immediate child separately."
+  (when (file-remote-p path)
+    (user-error "Storage measurements require a local path"))
+  (let* ((path (directory-file-name (expand-file-name path)))
+         (pending (list (cons path (file-attributes path))))
+         (bytes 0) (files 0) (links 0) (errors 0))
+    (while pending
+      (let* ((entry (pop pending))
+             (name (car entry))
+             (attrs (cdr entry))
+             (kind (file-attribute-type attrs)))
+        (cond
+         ((null attrs) (cl-incf errors))
+         ((stringp kind) (cl-incf links))
+         ((eq kind t)
+          (condition-case nil
+              (dolist (child (directory-files-and-attributes
+                              name t directory-files-no-dot-files-regexp t))
+                (push child pending))
+            (file-error (cl-incf errors))))
+         (t
+          (cl-incf files)
+          (cl-incf bytes (file-attribute-size attrs))))))
+    (list :path path :bytes bytes :files files :links links :errors errors)))
+
 (defun my/agent-wmi-query (class properties)
   "Read local Windows WMI CLASS and return rows as a list of alists.
 PROPERTIES is a nonempty list of field names.  Query root/cimv2 via
