@@ -70,6 +70,8 @@ agent skills.  Reject unknown names and paths without visiting files."
   (expand-file-name "lisp/agent-github.el" my/config-directory))
 (autoload 'my/github-show
   (expand-file-name "lisp/agent-github.el" my/config-directory) nil t)
+(autoload 'my/github-login
+  (expand-file-name "lisp/agent-github.el" my/config-directory) nil t)
 
 (defun my/agent-rg (directory pattern &optional paths globs limit)
   "Search disk under DIRECTORY for an rg regexp PATTERN.
