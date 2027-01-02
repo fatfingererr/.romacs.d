@@ -50,4 +50,72 @@
   (setq auto-mode-alist
         (delete '("\\.md\\'" . romacs-markdown-mode) auto-mode-alist)))
 
+;; Romacs on Windows installs from Git because its package archives are offline.
+(use-package dash
+  :vc (:url "https://github.com/magnars/dash.el"
+       :ignored-files ("dash-functional.el")))
+(use-package s :vc (:url "https://github.com/magnars/s.el"))
+(use-package avy :vc (:url "https://github.com/abo-abo/avy"))
+(use-package ace-window :vc (:url "https://github.com/abo-abo/ace-window"))
+(use-package lv
+  :vc (:url "https://github.com/abo-abo/hydra" :ignored-files ("hydra.el")))
+(use-package hydra :vc (:url "https://github.com/abo-abo/hydra"))
+(use-package ht :vc (:url "https://github.com/Wilfred/ht.el"))
+(use-package pfuture :vc (:url "https://github.com/Alexander-Miller/pfuture"))
+(use-package posframe :vc (:url "https://github.com/tumashu/posframe"))
+(use-package cfrs :vc (:url "https://github.com/Alexander-Miller/cfrs"))
+
+(defvar my/tree-dirty-paths nil
+  "File paths currently annotated as unsaved in Treemacs.")
+
+(defvar my/tree-dirty-timer nil
+  "Idle timer that refreshes unsaved marks in visible Treemacs windows.")
+
+(defun my/tree-dirty ()
+  "Refresh the unsaved asterisks beside files in visible Treemacs windows."
+  (let ((trees (seq-filter
+                (lambda (b)
+                  (and (get-buffer-window b t)
+                       (with-current-buffer b (derived-mode-p 'treemacs-mode))))
+                (buffer-list))))
+    (when trees
+      (let (paths)
+        (dolist (b (buffer-list))
+          (with-current-buffer b
+            (when (and buffer-file-name (buffer-modified-p))
+              (push (expand-file-name buffer-file-name) paths))))
+        (let ((added (seq-difference paths my/tree-dirty-paths))
+              (removed (seq-difference my/tree-dirty-paths paths)))
+          (dolist (path added)
+            (treemacs-set-annotation-suffix path " *" "unsaved"))
+          (dolist (path removed)
+            (treemacs-remove-annotation-suffix path "unsaved"))
+          (when (or added removed)
+            (dolist (b trees)
+              (treemacs-apply-annotations-in-buffer b)))
+          (setq my/tree-dirty-paths paths))))))
+
+(defun my/project-tree ()
+  "Toggle the Treemacs sidebar for the current project with M-m v t."
+  (interactive)
+  (require 'treemacs)
+  (if (treemacs-get-local-window)
+      (treemacs)
+    (treemacs-add-and-display-current-project)
+    (my/tree-dirty)))
+
+(use-package treemacs
+  :vc (:url "https://github.com/Alexander-Miller/treemacs" :lisp-dir "src/elisp")
+  :commands treemacs
+  :custom
+  (treemacs-position 'left)
+  (treemacs-width 45)
+  (treemacs-no-png-images t)
+  :config
+  (treemacs-follow-mode 1)
+  (treemacs-git-mode 'simple)
+  (when (timerp my/tree-dirty-timer)
+    (cancel-timer my/tree-dirty-timer))
+  (setq my/tree-dirty-timer (run-with-idle-timer 0.5 t #'my/tree-dirty)))
+
 ;;; packages.el ends here

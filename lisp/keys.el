@@ -3,7 +3,7 @@
 ;; M-m is the leader, as Spacemacs's Emacs-style leader (`back-to-indentation'
 ;; it replaces is also M-x away).  Groups keep the old M-n mnemonics:
 ;;
-;;   a agent   b browse   c copy   f file   i insert   j jump   p project   w window and view   x misc
+;;   a agent   b browse   c copy   f file   i insert   j jump   p project   v view   w window and view   x misc
 ;;
 ;; M-n itself is "next" in Romacs's agent chats and prompts, so it would not
 ;; reach these keys there.  Groups still waiting for their packages: h help
@@ -51,6 +51,8 @@
   "j i" #'imenu
   ;; p: project
   "p k" #'my/kg-tree
+  ;; v: view
+  "v t" #'my/project-tree
   ;; w: window and view
   "w f e" #'my/follow-tail-on     ; e: enable
   "w f d" #'my/follow-tail-off    ; d: disable
@@ -275,6 +277,8 @@ Open other targets with `my/open-external'."
    "M-m i e 0" "Helpless"
    "M-m j" "Jump"
    "M-m j i" "Symbol Index"
+   "M-m v" "View"
+   "M-m v t" "Project Tree"
    "M-m w" "Windows"
    "M-m w f" "Follow Tail"
    "M-m w f e" "Follow Tail On"
