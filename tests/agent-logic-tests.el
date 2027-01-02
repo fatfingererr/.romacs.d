@@ -238,7 +238,34 @@
               (should (= 2 (length frames)))
               (should (= 2 (length (gethash "events" (aref frames 0)))))
               (should (equal "false" (gethash "truth" (aref (gethash "claims" (aref frames 1)) 4))))
+              (let* ((resume (my/logic-resume "sample"))
+                     (claim (seq-find (lambda (row) (equal "ready" (plist-get row :id)))
+                                      (plist-get resume :revalidate))))
+                (should (equal '("ready") (plist-get resume :goals)))
+                (should (equal "false" (plist-get claim :truth)))
+                (should (equal (gethash "revision" (aref frames 1))
+                               (plist-get resume :revision))))
               (should (= 0 (hash-table-count ffl--worlds)))))
+        (delete-directory my/logic-directory t)))))
+
+(ert-deftest my/test-logic-resume ()
+  (ffl-test--isolated
+    (let ((my/logic-directory (make-temp-file "logic-resume-" t)))
+      (unwind-protect
+          (let ((file (ffl--archive-file "legacy")))
+            (write-region
+             (json-serialize
+              '(:schema 1 :source "fixture" :skill "checks" :version 1
+                :frames [(:revision "rev-a"
+                          :claims [(:id "build" :state "unknown" :truth :null :evidence [])])]))
+             nil file nil 'silent)
+            (let ((resume (my/logic-resume "legacy")))
+              (should (equal '((:id "build" :state "unknown")) (plist-get resume :pending)))
+              (should-not (plist-get resume :task))
+              (should-not (plist-get resume :revalidate))
+              (should (= 0 (hash-table-count ffl--worlds))))
+            (write-region "{\"schema\":1,\"frames\":[]}" nil file nil 'silent)
+            (should-error (my/logic-resume "legacy") :type 'user-error))
         (delete-directory my/logic-directory t)))))
 
 (ert-deftest ffl-usage-scope ()

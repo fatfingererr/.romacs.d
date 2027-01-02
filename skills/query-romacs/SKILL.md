@@ -23,6 +23,12 @@ checkout code. Keep project commands out of the global runtime registry.
 </project_local>
 
 <runtime_reuse>
+When continuing work in an external project, check for
+`ROOT/.romacs/runtime/INDEX.md` and read it with `my/project-read` if present.
+Follow the relevant entry after checking its scope and input versions.
+Read `(my/agent-skill 'harvest-romacs)` for a side-session handoff that will
+save a verified recipe, reusable rule, or resume note under that worktree.
+
 For reusable rules and calculations, read (my/agent-skill 'domain-logic)
 and check (my/skill-index) in the project session. Use typed operations
 on actual task inputs. Keep generic plumbing and one-off reads local.
@@ -47,7 +53,10 @@ Verify authorized edits in the same call when safe. Keep reviews independent.
 
 Check (my/runtime-index) before defining a helper. For an external
 worktree use (my/runtime-run 'project-git root). For visible file
-names use (my/runtime-run 'project-files root "docs/" 3). Pass the
+names use (my/runtime-run 'project-files root "docs/" 3). To select several
+views of one verified file snapshot, use
+(my/runtime-run 'project-pick root '(("docs/" 3) ("tests/" 3))).
+The batch returns one shared handle and ordered results. Pass the
 prior :handle last to require a fresh match. Return just needed :result fields.
 Keep one-offs local. Consider runtime-register only for shared, project-independent read-only reports. Never turn
 history into code or cache writes. For handoffs the planner reads

@@ -189,8 +189,9 @@
                                                       (ffl-tree--values (ffl-tree--ops n)))))))
 
 (defun ffl-tree--publication (handle)
-  "Describe a retained publication without probing the project."
-  (let ((label (format "%s  /  publication %s" (car handle) (nth 2 handle))))
+  "Describe a retained publication and its latest query without probing."
+  (let ((label (format "%s  /  publication %s" (car handle) (nth 2 handle)))
+        timings)
     (when (boundp 'ffp--cache)
       (maphash
        (lambda (key meta)
@@ -199,9 +200,15 @@
                  (format "snapshot: %s / %s / %.12s / %d rows / %d hits / publication %s"
                          (file-name-nondirectory (directory-file-name (cadr key)))
                          (car key) (plist-get meta :revision) (plist-get meta :size)
-                         (plist-get meta :hits) (nth 2 handle)))))
+                         (plist-get meta :hits) (nth 2 handle)))
+           (when (plist-member meta :verify-ms)
+             (setq timings
+                   (ffl-tree--values
+                    (list (format "Latest successful query / %s / verify %.2f ms / rebuild %.2f ms / select %.2f ms"
+                                  (plist-get meta :reason) (plist-get meta :verify-ms)
+                                  (plist-get meta :build-ms) (plist-get meta :select-ms))))))))
        ffp--cache))
-    (ffl-tree--node handle label)))
+    (ffl-tree--node handle label timings)))
 
 (defun ffl-tree--snapshot ()
   "Collect recorded metadata. Never call a source probe, observer or report."

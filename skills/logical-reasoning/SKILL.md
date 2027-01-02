@@ -77,4 +77,8 @@ editor, project, task generation, source, revision, role and contract version.
 On input change use logic-advance, rejoin and recheck. Keep a requested live
 review or handoff available. Call logic-close on cancellation or completion
 after handoffs finish. Archiving is explicit and may retain session IDs.
+After restart, (my/logic-resume key) reads the last archived checklist.
+Use :revalidate to identify conclusions to check again and :pending for
+open claims. Open a new task with the current source revision and obtain
+a new lease before recording fresh evidence.
 </lifecycle>

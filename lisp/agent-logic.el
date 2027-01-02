@@ -459,7 +459,10 @@ by the authorized observer, not proof that the artifact is trustworthy."
          (frames (mapcar (lambda (prev) (ffl--archive-frame prev (plist-get prev :events)))
                          (reverse (ffl--world-history w))))
          (record (list :schema 1 :source (ffl--world-source w)
+                       :task (symbol-name (car (ffl--world-ticket w)))
                        :skill (symbol-name (plist-get pic :skill)) :version (plist-get pic :version)
+                       :goals (vconcat (mapcar #'symbol-name
+                                              (plist-get (ffl--world-spec w) :goals)))
                        :frames (vconcat frames (list (ffl--archive-frame pic (ffl--world-events w))))))
          (coding-system-for-write 'utf-8-unix))
     (make-directory my/logic-directory t)
@@ -482,6 +485,35 @@ by the authorized observer, not proof that the artifact is trustworthy."
                      (vectorp (gethash "frames" doc)))
           (ffl--fail "Bad archive"))
         doc))))
+
+(defun my/logic-resume (key)
+  "Read the latest historical task checklist from local archive KEY.
+Return the task, source, skill version, revision and goal IDs when available.
+List recorded conclusions under :revalidate and unresolved claims under
+:pending. The checklist contains data only. It creates no live task."
+  (let* ((doc (my/logic-archive key))
+         (frames (gethash "frames" doc))
+         (frame (and (> (length frames) 0) (aref frames (1- (length frames)))))
+         (claims (and (hash-table-p frame) (gethash "claims" frame)))
+         (goals (gethash "goals" doc)) revalidate pending)
+    (unless (and (vectorp claims) (stringp (gethash "revision" frame))
+                 (or (null goals) (and (vectorp goals) (seq-every-p #'stringp goals))))
+      (ffl--fail "Bad archive checklist"))
+    (seq-doseq (claim claims)
+      (unless (hash-table-p claim) (ffl--fail "Bad archive claim"))
+      (let* ((id (gethash "id" claim)) (truth (gethash "truth" claim))
+             (state (gethash "state" claim)) (refs (gethash "evidence" claim)))
+        (unless (and (stringp id) (stringp state)
+                     (vectorp refs) (seq-every-p #'stringp refs)
+                     (or (eq truth :null) (member truth '("true" "false"))))
+          (ffl--fail "Bad archive claim"))
+        (if (eq truth :null)
+            (push (list :id id :state state) pending)
+          (push (list :id id :truth truth :evidence (append refs nil)) revalidate))))
+    (list :task (gethash "task" doc) :source (gethash "source" doc)
+          :skill (gethash "skill" doc) :version (gethash "version" doc)
+          :revision (gethash "revision" frame) :goals (append goals nil)
+          :revalidate (nreverse revalidate) :pending (nreverse pending))))
 
 (my/runtime-register 'logic-stats "Logical task metrics [task]"
                               #'my/logic-stats)

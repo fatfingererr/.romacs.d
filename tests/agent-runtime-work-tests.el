@@ -358,6 +358,49 @@
                 (should (zerop (hash-table-count ffp--cache))))))
         (delete-directory dir t)))))
 
+(ert-deftest my/test-file-pick ()
+  (ffw-test--isolated
+    (let* ((dir (make-temp-file "ffw-pick" t))
+           (file (expand-file-name "a.txt" dir))
+           (probe (symbol-function 'ffp--files-probe))
+           (calls 0))
+      (unwind-protect
+          (progn
+            (write-region "fixture" nil file nil 'silent)
+            (write-region "other" nil (expand-file-name "b.el" dir) nil 'silent)
+            (cl-letf (((symbol-function 'ffp--files-probe)
+                       (lambda (root) (cl-incf calls) (funcall probe root))))
+              (should-error (my/project-pick dir '((".txt" 2) (".el" -1)))
+                            :type 'user-error)
+              (should (zerop calls))
+              (let* ((rows '((".txt" 2) (".el" 0) (nil 2)))
+                     (r (my/runtime-run 'project-pick dir [[".txt" 2] [".el" 0] [:null 2]]))
+                     (h (plist-get r :handle)))
+                (should (= 1 calls))
+                (should (eq 'built (plist-get r :cache)))
+                (should
+                 (equal (plist-get r :result)
+                        (mapcar (lambda (row)
+                                  (plist-get (apply #'my/project-files dir row) :result))
+                                rows)))
+                (should (= 4 calls))
+                (should
+                 (eq 'hit (plist-get (my/project-pick dir rows h) :cache)))
+                (should (= 5 calls))
+                (with-temp-buffer
+                  (setq buffer-file-name file)
+                  (insert "unsaved")
+                  (should-error (my/project-pick dir rows h) :type 'user-error)
+                  (set-buffer-modified-p nil))
+                (rename-file file (expand-file-name "c.txt" dir))
+                (should-error (my/project-pick dir rows h) :type 'user-error)
+                (let* ((next (my/project-pick dir rows))
+                       (node (ffl-tree--publication (plist-get next :handle))))
+                  (should (equal '("c.txt") (plist-get (car (plist-get next :result)) :paths)))
+                  (should (string-match-p "source-changed / verify .* ms / rebuild .* ms"
+                                          (prin1-to-string node)))))))
+        (delete-directory dir t)))))
+
 (ert-deftest ffw-project-git-state ()
   (ffw-test--isolated
     (let* ((raw "# branch.oid abc\0# branch.head main\0002 R. file\0? previous\0001 .M file\0? new\0u UU file\0")

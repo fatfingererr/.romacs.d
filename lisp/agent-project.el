@@ -79,13 +79,20 @@
       (list (secure-hash 'sha256 (prin1-to-string (list 'files-v1 root ffp--skip rows))) rows))))
 
 (defun ffp--query (kind dir expected select)
-  "Check the current source even when the caller supplied an old handle."
+  "Verify KIND under DIR, then apply SELECT to the current publication.
+EXPECTED pins a prior handle. Retain stage timings for the runtime tree."
   (let* ((root (ffp--root dir)) (key (list kind root))
          (prior (gethash key ffp--cache)) (old (plist-get prior :handle))
          (active (car (gethash (car-safe old) my/runtime--objects)))
          (valid (and old (equal active old)))
+         (start (float-time))
          (probe (if (eq kind 'files) (ffp--files-probe root) (ffp--git-probe root)))
+         (verified (float-time))
          (rev (car probe)) (same (and valid (equal rev (plist-get prior :revision))))
+         (reason (cond (same 'same-revision)
+                       ((not old) 'first-query)
+                       ((not valid) 'released)
+                       (t 'source-changed)))
          (handle old) value)
     (when (and expected (not (and same (equal expected old))))
       (ffw--observe 'snapshot 'rejected)
@@ -97,29 +104,64 @@
                     (ffp--git-summary (cadr probe))))
       (let ((name (intern (format "project-%s-%s" kind (secure-hash 'sha256 root)))))
         (setq handle (my/runtime-publish name rev value #'listp (and valid old)))))
-    (let* ((result (funcall select value))
+    (let* ((ready (float-time))
+           (result (ffl--copy (funcall select value)))
+           (finished (float-time))
            (meta (list :handle (ffl--copy handle) :revision rev
                        :hits (if same (1+ (plist-get prior :hits)) 0)
                        :size (if (eq kind 'files) (length value) 1))))
-      (puthash key meta ffp--cache)
+      (puthash key
+               (append meta
+                       (list :reason reason :verify-ms (* 1000 (- verified start))
+                             :build-ms (if same 0.0 (* 1000 (- ready verified)))
+                             :select-ms (* 1000 (- finished ready))))
+               ffp--cache)
       (ffw--observe 'snapshot (if same 'hit 'built))
-      (append (ffl--copy meta) (list :cache (if same 'hit 'built) :result (ffl--copy result))))))
+      (append (ffl--copy meta) (list :cache (if same 'hit 'built) :result result)))))
 
 (defun my/project-git (&optional root expected)
   "Summarize current worktree ROOT. EXPECTED pins a previous handle."
   (ffp--query 'git root expected #'identity))
 
+(defun my/file-select (&optional contains limit)
+  "Prepare a path selector for literal CONTAINS and LIMIT.
+A nil CONTAINS matches every indexed name. LIMIT defaults to ten.
+Applying the selector returns the match count and up to LIMIT paths."
+  (let ((limit (or limit 10)))
+    (unless (and (or (null contains) (stringp contains))
+                 (integerp limit) (<= 0 limit 50))
+      (user-error "Use a literal string and a limit from 0 to 50"))
+    (lambda (names)
+      (let ((matches (if contains
+                         (seq-filter (lambda (name) (string-search contains name)) names)
+                       names)))
+        (list :matches (length matches) :paths (seq-take matches limit))))))
+
 (defun my/project-files (&optional root contains limit expected)
-  "Select up to LIMIT indexed names containing literal CONTAINS under ROOT."
-  (unless (and (or (null contains) (stringp contains))
-               (integerp (or limit 10)) (<= 0 (or limit 10) 50))
-    (user-error "Use a literal string and a limit from 0 to 50"))
-  (ffp--query 'files root expected
-              (lambda (names)
-                (let ((matches (if contains
-                                   (seq-filter (lambda (s) (string-search contains s)) names)
-                                 names)))
-                  (list :matches (length matches) :paths (seq-take matches (or limit 10)))))))
+  "Select up to LIMIT indexed names containing literal CONTAINS under ROOT.
+EXPECTED, when non-nil, pins a previous handle after checking current sources."
+  (ffp--query 'files root expected (my/file-select contains limit)))
+
+(defun my/project-pick (root selections &optional expected)
+  "Run SELECTIONS against one newly checked file snapshot under ROOT.
+SELECTIONS is a nonempty list or vector of lists or arrays, each containing
+optional CONTAINS and LIMIT as in `my/project-files'. JSON null selects the
+default. Return a single handle with one :result entry per selection in order.
+EXPECTED, when non-nil, pins a previous handle. Calls always check the source."
+  (unless (and (or (proper-list-p selections) (vectorp selections))
+               (> (length selections) 0))
+    (user-error "Supply a nonempty list or array of file selections"))
+  (let ((selectors
+         (mapcar (lambda (row)
+                   (unless (and (or (proper-list-p row) (vectorp row))
+                                (<= (length row) 2))
+                     (user-error "Selections take at most a literal string and a limit"))
+                   (apply #'my/file-select
+                          (mapcar (lambda (arg) (unless (eq arg :null) arg)) row)))
+                 selections)))
+    (ffp--query 'files root expected
+                (lambda (names)
+                  (mapcar (lambda (select) (funcall select names)) selectors)))))
 
 (defun my/project-release (handle)
   "Release only the project snapshot identified by the full HANDLE."
@@ -165,6 +207,7 @@ No provider request is made here. Keep one row per label."
 
 (my/runtime-register 'project-git "Worktree status [root, expected]" #'my/project-git)
 (my/runtime-register 'project-files "File index [root, contains, limit, expected]" #'my/project-files)
+(my/runtime-register 'project-pick "File selections [root, [[contains, limit]...], expected]" #'my/project-pick)
 
 (defun my/project-init (root)
   "Create ROOT/.romacs/ only after verifying its local Git exclusion.
