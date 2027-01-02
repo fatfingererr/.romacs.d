@@ -46,6 +46,7 @@
     "agent-logic-view" ; task inspector and release example
     "agent-runtime-work" ; caller attribution for AI skill operations
     "agent-project" ; versioned Git summaries and bounded file indexes
+    "agent-knowledge" ; project knowledge graph browser
     "agent-runtime-tree" ; live Tractatus runtime browser
     "packages"     ; third-party packages: use-package, installed from Git
     "weather"      ; wttrin weather forecasts
