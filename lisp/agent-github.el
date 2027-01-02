@@ -58,10 +58,11 @@ Accept HTTP(S), Git, SSH and scp-style remotes without exposing userinfo."
         (unless (member repo '("" "." ".."))
           (concat owner "/" repo))))))
 
-(defun my/gh-project-repo ()
-  "Find the current buffer's GitHub OWNER/REPO without prompting.
-Prefer fetch URLs for origin, then upstream, then other remotes.
-Return nil when the project or its Git remotes cannot be resolved."
+(defun my/gh-project-repo (&optional choose)
+  "Find the current project's GitHub OWNER/REPO from fetch remotes.
+Prefer origin, then upstream, then other remotes. With CHOOSE, prompt
+in the minibuffer when distinct repositories are available, showing each
+remote name beside its OWNER/REPO. Return nil when none can be resolved."
   (condition-case nil
       (when-let* ((root (if-let* ((project (project-current nil)))
                              (project-root project)
@@ -69,7 +70,7 @@ Return nil when the project or its Git remotes cannot be resolved."
         (let ((default-directory (file-name-as-directory (expand-file-name root)))
               (process-environment (cons "LC_ALL=C" process-environment))
               (case-fold-search nil)
-              origin upstream other)
+              origin upstream other seen choices)
           (with-temp-buffer
             (when (eql 0 (process-file "git" nil '(t nil) nil "remote" "-v"))
               (goto-char (point-min))
@@ -77,11 +78,24 @@ Return nil when the project or its Git remotes cannot be resolved."
                       "^\\([^[:space:]]+\\)\t\\([^[:space:]]+\\) (fetch)" nil t)
                 (let* ((name (match-string 1))
                        (repo (my/gh-url-repo (match-string 2))))
-                  (pcase name
-                    ("origin" (setq origin (or origin repo)))
-                    ("upstream" (setq upstream (or upstream repo)))
-                    (_ (setq other (or other repo))))))
-              (or origin upstream other)))))
+                  (when repo
+                    (let ((entry (cons (format "%s  %s" name repo) repo)))
+                      (pcase name
+                        ("origin" (push entry origin))
+                        ("upstream" (push entry upstream))
+                        (_ (push entry other)))))))
+              (dolist (entry (append (nreverse origin) (nreverse upstream)
+                                     (nreverse other)))
+                (let ((repo (downcase (cdr entry))))
+                  (unless (member repo seen)
+                    (push repo seen)
+                    (push entry choices))))
+              (setq choices (nreverse choices))
+              (if (and choose (cdr choices))
+                  (cdr (assoc (completing-read "Repository: " choices nil t
+                                               nil nil (caar choices))
+                              choices))
+                (cdar choices))))))
     (file-error nil)))
 
 (defun my/github-query (kind repo &optional number limit)
@@ -129,14 +143,15 @@ NUMBER selects an issue or pull request. LIMIT caps lists at 100."
 (defun my/github-show (kind repo &optional number limit)
   "Display KIND for REPO in a read-only buffer.
 Interactively infer OWNER/REPO from the current project's GitHub
-remotes and prompt only if none match.  NUMBER selects an issue or
+remotes. Choose a repository in the minibuffer when several match, or
+enter OWNER/REPO manually when none match. NUMBER selects an issue or
 pull request.  LIMIT caps list results.  Run with M-x my/github-show.
 When authentication fails, open M-x my/github-login for manual login."
   (interactive
    (let ((kind (intern (completing-read "GitHub query: "
                                        '("repo" "issues" "issue" "pulls" "pull"
                                          "releases" "runs") nil t))))
-     (list kind (or (my/gh-project-repo)
+     (list kind (or (my/gh-project-repo t)
                     (read-string "Repository (OWNER/REPO): "))
            (when (memq kind '(issue pull)) (read-number "Number: ")))))
   (let ((data (condition-case nil
