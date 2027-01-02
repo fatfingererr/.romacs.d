@@ -89,7 +89,10 @@
     (romacs-english-keyboard--release)
     (when (file-directory-p romacs-english-keyboard--directory)
       (condition-case nil
-          (delete-directory romacs-english-keyboard--directory)
+          (progn
+            (delete-file (expand-file-name "composer-zhuyin"
+                                           romacs-english-keyboard--directory))
+            (delete-directory romacs-english-keyboard--directory))
         (file-error nil)))
     (setq romacs-english-keyboard--directory nil)))
 
@@ -135,6 +138,19 @@ Retain English while reading prefix keys and in selected prompts."
       (error
        (romacs-english-keyboard--cleanup)
        (signal (car err) (cdr err))))))
+
+(defun my/chat-zhuyin (_buffer)
+  "Request Windows Zhuyin when the agent composer opens in BUFFER.
+The keyboard helper skips the request while Ctrl or Alt is held."
+  (when romacs-english-keyboard--directory
+    (condition-case nil
+        (write-region "" nil
+                      (expand-file-name "composer-zhuyin"
+                                        romacs-english-keyboard--directory)
+                      nil 'silent)
+      (file-error nil))))
+
+(add-hook 'romacs-agent-composer-open-functions #'my/chat-zhuyin)
 
 (provide 'romacs-english-keyboard)
 ;;; romacs-english-keyboard.el ends here

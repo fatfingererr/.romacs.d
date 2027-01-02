@@ -55,6 +55,48 @@ public static class RomacsEnglishKeyboard
     private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam,
         IntPtr lParam, uint flags, uint timeout, out IntPtr result);
 
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")]
+    private static extern int GetKeyboardLayoutList(int count, [Out] IntPtr[] layouts);
+
+    private static void OpenComposerIme(int romacsProcessId, string marker)
+    {
+        if (!File.Exists(marker))
+            return;
+        try { File.Delete(marker); }
+        catch (IOException) { return; }
+        catch (UnauthorizedAccessException) { return; }
+
+        IntPtr window = GetForegroundWindow();
+        uint owner;
+        uint thread = GetWindowThreadProcessId(window, out owner);
+        if (owner != romacsProcessId || GetAsyncKeyState(0x11) < 0 ||
+            GetAsyncKeyState(0x12) < 0)
+            return;
+
+        IntPtr layout = GetKeyboardLayout(thread);
+        if ((layout.ToInt64() & 0xffff) != 0x0404)
+        {
+            IntPtr[] layouts = new IntPtr[GetKeyboardLayoutList(0, null)];
+            GetKeyboardLayoutList(layouts.Length, layouts);
+            layout = Array.Find(layouts, item => (item.ToInt64() & 0xffff) == 0x0404);
+            if (layout == IntPtr.Zero)
+                layout = LoadKeyboardLayout("00000404", 0);
+            if (layout == IntPtr.Zero || !RequestLayout(window, thread, layout))
+                return;
+        }
+
+        restoreWindow = IntPtr.Zero;
+        imeWindowToRestore = window;
+        imeLayoutToRestore = layout;
+        IntPtr conversion;
+        imeConversionToRestore = new IntPtr(GetKeyboardLayout(thread) == layout &&
+            ReadImeConversion(window, out conversion)
+            ? conversion.ToInt64() | 1 : 1);
+        imeRestoreDeadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency;
+    }
+
     public static void Run(int romacsProcessId, string minibufferMarker)
     {
         using (var romacs = Process.GetProcessById(romacsProcessId))
@@ -121,11 +163,13 @@ public static class RomacsEnglishKeyboard
             if (hook == IntPtr.Zero)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
 
+            string composerMarker = Path.Combine(Path.GetDirectoryName(minibufferMarker), "composer-zhuyin");
             timer.Interval = 25;
             timer.Tick += (sender, args) =>
             {
                 if (romacs.HasExited)
                     Application.ExitThread();
+                OpenComposerIme(romacsProcessId, composerMarker);
                 RestoreImeConversion(romacsProcessId);
                 if (pendingWindow != IntPtr.Zero)
                 {
